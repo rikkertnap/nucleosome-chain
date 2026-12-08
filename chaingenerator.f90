@@ -22,10 +22,20 @@ module chaingenerator
 
     logical, parameter :: COMOLD =.FALSE.
 
+    type :: overlap_element
+        integer :: segment_id
+        integer :: element_id
+    end type overlap_element
+
     type :: violation_site
         integer :: index_lat
-        integer, allocatable :: atom_ids(:)
+        type(overlap_element), allocatable :: elements(:)
     end type violation_site
+
+    ! type :: violation_site
+    !     integer :: index_lat
+    !     integer, allocatable :: atom_ids(:)
+    ! end type violation_site
 
 
     private 
@@ -48,14 +58,14 @@ contains
 ! input character(len=15) chainmethod
 !       character(len=15) systype
 
-subroutine make_chains(chainmethod,systype,isAIGC)
+subroutine make_chains(chainmethod,systype,isAIGC,isAIGCPlus)
 
     use myutils, only : print_to_log, LogUnit, lenText, error_handler
-    use myio, only : myio_err_chainmethod
+    use myio_err, only : myio_err_chainmethod
 
     character(len=15), intent(in) :: chainmethod
     character(len=15), intent(in) :: systype 
-    logical, intent(in) :: isAIGC
+    logical, intent(in) :: isAIGC, isAIGCPlus
 
     integer :: info
     character(len=lenText) :: text
@@ -68,7 +78,7 @@ subroutine make_chains(chainmethod,systype,isAIGC)
     case ("MC")
         call make_chains_mc()
     case ("FILE_XYZ")      
-        call read_chains_xyz(systype,isAIGC,info)       
+        call read_chains_xyz(systype,isAIGC,isAIGCPlus,info)       
     case default
         text = "chainmethod not equal to MC or FILE_XYZ"            
         call print_to_log(LogUnit,text)
@@ -271,22 +281,28 @@ subroutine make_chains_mc()
 end subroutine make_chains_mc
 
 
-subroutine read_chains_xyz(systype,isAIGC,info)
+subroutine read_chains_xyz(systype,isAIGC,isAIGCPlus,info)
 
     ! .. argument
     character(len=15), intent(in) :: systype
-    logical, intent(in) :: isAIGC
+    logical, intent(in) :: isAIGC, isAIGCPlus 
     integer, intent(out) :: info
 
     if(systype=="nucl_neutral_sv".or.systype=="nucl_ionbin_sv".or.systype=="nucl_ionbin_Mg" &
        .or. systype=="nucl_ionbin_MgA" .or. systype=="nucl_ionbin_Fe") then 
-       if(isAIGC) then 
-            call read_chains_xyz_nucl_volume_aigc(info)
+       
+        if(isAIGCPlus) then 
+            call read_chains_xyz_nucl_volume_aigcplus(info)
+        else if(isAIGC) then 
+            call read_chains_xyz_nucl_volume_aigc(info)     
         else     
             call read_chains_xyz_nucl_volume(info)
         endif    
+
     else
+
         call read_chains_xyz_nucl(info)
+    
     endif    
 
 end subroutine
@@ -333,8 +349,8 @@ subroutine read_chains_xyz_nucl(info)
     use parameters, only : pbc_chains, readinchains, unit_conv, write_rotations
     use volume, only :  nx, ny,nz, delta, geometry, ut, vt, linearindexfromcoordinate
     use chain_rotation, only : rotate_nucl_chain, rotate_nucl_chain_test
-    use myio, only : myio_err_chainsfile, myio_err_energyfile, myio_err_index
-    use myio, only : myio_err_conf, myio_err_nseg, myio_err_geometry, myio_err_equilat
+    use myio_err, only : myio_err_chainsfile, myio_err_energyfile, myio_err_index
+    use myio_err, only : myio_err_conf, myio_err_nseg, myio_err_geometry, myio_err_equilat
     use myutils,  only :  print_to_log, LogUnit, lenText, newunit
     use Eqtriangle, only : equilateralness_vectors
     use VdW_potential, only : GBenergyeffective, init_GBenergyeffective
@@ -759,8 +775,8 @@ subroutine read_chains_xyz_nucl_volume(info)
     use chain_rotation, only : rotate_nucl_chain, rotate_nucl_chain_test, orientation_coordinates
     use chain_rotation, only : orientation_vector_ref, orientation_vector, rotate_chain_elem
     use chain_rotation, only : check_chain_elem_index_and_chain
-    use myio, only     : myio_err_chainsfile, myio_err_energyfile, myio_err_index
-    use myio, only     : myio_err_conf, myio_err_nseg, myio_err_geometry, myio_err_equilat
+    use myio_err, only     : myio_err_chainsfile, myio_err_energyfile, myio_err_index
+    use myio_err, only     : myio_err_conf, myio_err_nseg, myio_err_geometry, myio_err_equilat
     use myutils, only  : print_to_log, LogUnit, lenText, newunit
     use Eqtriangle, only : equilateralness_vectors
     use myutils, only  : error_handler
@@ -1440,7 +1456,7 @@ subroutine read_graftpts_xyz_nucl(info)
 
     !use mpivars, only : rank
     use parameters, only : unit_conv
-    use myio, only : myio_err_chainsfile, myio_err_graft
+    use myio_err, only : myio_err_chainsfile, myio_err_graft
     use myutils,  only : newunit
     use chains, only : sgraftpts
 
@@ -2085,7 +2101,7 @@ subroutine write_indexchain_lammps_trj(info)
     use myutils, only : newunit, lenText
     use volume, only : delta, nz, nx, ny, indextocoord
     use chains, only : indexchain, type_of_monomer
-    use myio, only   : myio_err_chainsfile
+    use myio_err, only   : myio_err_chainsfile
 
     integer, optional, intent(inout) :: info
 
@@ -2156,7 +2172,7 @@ subroutine write_indexconf_lammps_trj(info)
     use myutils, only : newunit, lenText
     use volume, only : delta, nx, ny, nz, coordinateFromLinearIndex
     use chains, only : indexconf, type_of_monomer, nucl_elem_type, nelem
-    use myio, only   : myio_err_chainsfile
+    use myio_err, only   : myio_err_chainsfile
 
     integer, optional, intent(inout) :: info
 
@@ -2238,7 +2254,7 @@ function open_chain_lammps_trj(info)result(un_trj)
 
     !use mpivars, only : rank
     use myutils, only : newunit, lenText
-    use myio, only : myio_err_chainsfile
+    use myio_err, only : myio_err_chainsfile
 
     integer, intent(inout) :: info
 
@@ -2270,7 +2286,7 @@ function open_chain_lammps_trj(info)result(un_trj)
         endif
     endif   
 
-end function
+end function open_chain_lammps_trj
 
 
 
@@ -2283,7 +2299,7 @@ function open_chain_elem_index_lammps_trj(info)result(un_trj)
 
     !use mpivars, only : rank
     use myutils, only : newunit, lenText
-    use myio, only : myio_err_chainsfile
+    use myio_err, only : myio_err_chainsfile
 
     integer, intent(inout) :: info
 
@@ -2421,6 +2437,8 @@ subroutine write_chain_elem_index_lammps_trj(un_trj,chain_elem_index)
         nsegtot=nsegtot+nelem(s)
     enddo    
 
+    print*,"nucl_elem_type",nucl_elem_type
+
     ! write preamble 
     write(un_trj,'(14A)')'ITEM: TIMESTEP' 
     write(un_trj,*)conf_write 
@@ -2452,7 +2470,7 @@ function open_chain_energy(info)result(un_ene)
 
    ! use mpivars, only : rank
     use myutils, only : newunit, lenText
-    use myio, only : myio_err_chainsfile
+    use myio_err, only : myio_err_chainsfile
 
     integer, optional, intent(inout) :: info
 
@@ -2925,6 +2943,67 @@ end function dihedral_angles_com_rotation
 
 
 
+! Calculates the normal-orientation correlation function
+!
+! Input:
+!   normals(3,nnucl) : unit disk-normal vectors
+!
+! Output:
+!   corr(0:nnucl-1)  : C_n(s), for s = 0,...,nnucl-1
+!
+! C_n(s) = 1/(N-s) * sum_i dot(normals(:,i),normals(:,i+s))
+!
+function calc_normal_correlation(normals) result(corr)
+
+    implicit none
+
+    real(dp), intent(in) :: normals(:,:)
+    real(dp), allocatable :: corr(:)
+
+    integer :: nnucl, s, i
+    real(dp) :: norm_i, norm_j
+
+    nnucl = size(normals,2)
+
+    if (size(normals,1) /= 3) then
+        error stop "calc_normal_correlation: first dimension must be 3"
+    endif
+
+    if (nnucl < 1) then
+        error stop "calc_normal_correlation: empty nucleosome array"
+    endif
+
+    allocate(corr(0:nnucl-1))
+
+    ! Calculate correlation for each separation s
+    do s = 0, nnucl-1
+
+        corr(s) = 0.0_dp
+
+        do i = 1, nnucl-s
+
+            norm_i = sqrt(dot_product(normals(:,i),   normals(:,i)))
+            norm_j = sqrt(dot_product(normals(:,i+s), normals(:,i+s)))
+
+            if (norm_i <= tiny(1.0_dp) .or. &
+                norm_j <= tiny(1.0_dp)) then
+                error stop "calc_normal_correlation: zero-length normal"
+            endif
+
+            corr(s) = corr(s) + &
+                dot_product(normals(:,i),normals(:,i+s)) / (norm_i*norm_j)
+
+        enddo
+
+        corr(s) = corr(s) / real(nnucl-s,dp)
+
+    enddo
+
+end function calc_normal_correlation
+
+
+
+
 ! inner product of vectors a and b with dimenstion 3
 ! similar to intrisic function dotproduct
 
@@ -3072,7 +3151,7 @@ function open_chain_struct_file(filename,info)result(un)
 
     !use mpivars, only : rank
     use myutils, only : newunit, lenText
-    use myio, only : myio_err_chainsfile
+    use myio_err, only : myio_err_chainsfile
 
     character(len=lenText) :: filename
     integer, optional, intent(inout) :: info
@@ -3111,7 +3190,7 @@ end function open_chain_struct_file
 function open_output_file(filename,info)result(un)
 
     use myutils, only : newunit, lenText
-    use myio, only : myio_err_chainsfile
+    use myio_err, only : myio_err_chainsfile
 
     character(len=lenText) :: filename
     integer, optional, intent(inout) :: info
@@ -3299,7 +3378,7 @@ subroutine read_nucl_elements(fname,nsegAA,nelemAA,chain_elem,typeAA,vnucl,nucl_
 
     use globals, only    : DEBUG, nsegtypes,nsegtypesAA
     use myutils, only    : newunit, lenText, error_handler
-    use myio, only       : myio_err_chainsfile
+    use myio_err, only       : myio_err_chainsfile
     use parameters, only : lenfname, vpol, vsol
     use chains, only     : var_darray, ismonomer_chargeable, mapping_num_to_char
 
@@ -3691,7 +3770,7 @@ subroutine read_nucl_orient_triplets(fname,nnucl,nuc_orient_triplet,info)
 
     use myutils, only : newunit, lenText
     use parameters, only : lenfname
-    use myio, only : myio_err_chainsfile, myio_err_readfile 
+    use myio_err, only : myio_err_chainsfile, myio_err_readfile 
 
     character(lenfname),    intent(in)      :: fname
     integer, intent(in)                    :: nnucl
@@ -4062,6 +4141,8 @@ subroutine find_phosphate_pairs(nseg,conf,tPhos,sqrDphoscutoff,chain,Lx,Ly,Lz)
     
     allocate(list_of_pairs(nseg,maxnneigh))
     allocate(index_of_pairs(nseg,maxnneigh))
+
+    print*,"sqrDphoscutoff=",sqrDphoscutoff
 
     do s=1,nseg 
         nneigh(s,conf)=0
@@ -4881,7 +4962,7 @@ end function compute_cuantas_no_overlap
     ! number of ATOMS much equal nseg  
     ! 
     ! input/output  : integer  info : info = 0 chain read in correct info/=0 an error occured
-    ! returns : indexconf and weightchain for fcnnucl_neutral_sv 
+    ! returns : indexconf and weightchain for fcnnucl_neutral_sv, fcnnucl_ionbin_sv_Mg and fcnnucl_ionbin_sv_MgA etc
     !         : structural quantities:  
     !           Rgsqr   = radius of gyration,
     !           Rendsqr = end_to_end distance,
@@ -4909,8 +4990,8 @@ end function compute_cuantas_no_overlap
         use chain_rotation, only : rotate_nucl_chain, rotate_nucl_chain_test, orientation_coordinates
         use chain_rotation, only : orientation_vector_ref, orientation_vector, rotate_chain_elem
         use chain_rotation, only : check_chain_elem_index_and_chain
-        use myio, only     : myio_err_chainsfile, myio_err_energyfile, myio_err_index
-        use myio, only     : myio_err_conf, myio_err_nseg, myio_err_geometry, myio_err_equilat
+        use myio_err, only     : myio_err_chainsfile, myio_err_energyfile, myio_err_index
+        use myio_err, only     : myio_err_conf, myio_err_nseg, myio_err_geometry, myio_err_equilat
         use myutils, only  : print_to_log, LogUnit, lenText, newunit
         use Eqtriangle, only : equilateralness_vectors
         use myutils, only  : error_handler
@@ -5140,6 +5221,7 @@ end function compute_cuantas_no_overlap
                 if(ios/=0) isReadGood=.false.   
             
                 if(nsegfile.ne.nsegsource) then 
+                    print*,"nsegfile=",nsegfile," nsegsource=",nsegsource, "nseg=",nseg
                     text="nseg chain file not equal internal nseg : stop program"
                     call print_to_log(LogUnit,text)
                     info=myio_err_nseg 
@@ -5617,10 +5699,988 @@ end function compute_cuantas_no_overlap
     end subroutine read_chains_xyz_nucl_volume_AIGC
 
 
+    subroutine read_chains_xyz_nucl_volume_AIGCPlus_unsorted(info)
+
+        use myutils, only : newunit, lenText
+        use myio_err, only : myio_err_chainsfile, myio_err_nseg
+        use simple_dict_mod, only : dictionary
+        use aa_table, only : init_type_map, type_map
+        use globals, only : nseg
+        use chains, only : type_of_monomer, nelem
+
+        integer, intent(inout) :: info
+
+        logical :: exist, isReadGood, flag
+        integer :: ios, un
+        character(len=13) :: fname
+
+        integer :: s, rankfile, count, n
+        character(len=lenText) :: istr
+
+        integer, dimension(:), allocatable  :: type_of_monomer_local  
+
+       ! type(dictionary) :: type_map
+
+        ! variables in exstended xyz file  
+        integer :: natoms  
+        character(len=7):: species
+        real(dp) :: posx,posy,posz
+        integer :: site_id
+        character(len=3) :: atom_name, residue_name
+        character(len=7) :: component, region
+        integer ::  molecule_id, residue_id, strand, bp, nucleosome, linker
+        character(len=4) :: histone
+        character(len=7) :: label
+
+        ! search arrays
+        integer, allocatable :: segment_molecule_id(:)
+        integer, allocatable :: segment_residue_id(:)
+        
+        
+        info=0
+
+        ! make dictonary type_map
+
+        call init_type_map(type_map)
+        call type_map%print_values()
+        ! call make_invert_type_map(type_map,mapping_num_to_char)
+
+        ! .. open file                                                   
+        rankfile=0                                                                                        
+        write(istr,'(I4)')rankfile
+        fname='traj.'//trim(adjustl(istr))//'.xyz'
+    
+        inquire(file=fname,exist=exist)
+        if(exist) then
+            open(unit=newunit(un),file=fname,status='old',iostat=ios)
+        else
+            print*,' traj file :',fname,' does not exit'
+            info = myio_err_chainsfile
+            return
+        endif
+        if(ios >0 ) then
+            print*, 'Error opening file : iostat =', ios
+            info = myio_err_chainsfile
+            return
+        endif
+        
+        ! .. first pass xyz file to find sequence and init dimension nelem(s) of chain(k,s)%elem(j)
+        ! .. read preamble
+        read(un,*,iostat=ios)natoms
+        if(ios/=0) isReadGood=.false.
+        read(un,*,iostat=ios) ! skip line
+        if(ios/=0) isReadGood=.false.  
+        print*,"natoms=",natoms
+
+        allocate(type_of_monomer_local(nseg))
+        allocate(segment_molecule_id(nseg))
+        allocate(segment_residue_id(nseg))
+        count = 0
+
+        do s=1,natoms
+            read(un,*,iostat=ios)species, posx, posy, posz, site_id, atom_name, residue_name, component, region, &
+              molecule_id, residue_id, strand, bp, nucleosome, linker, histone 
+
+            print*,species, site_id, component, histone, residue_name
+
+            if (component == "DNA") then 
+
+                label = species(len_trim(species):len_trim(species))
+                count = count+1
+    
+               
+            else if ( component == "protein" .and. region == "histone" .and. atom_name == "CA") then
+                label = residue_name
+                count = count+1
+
+                segment_molecule_id(count)=molecule_id
+                segment_residue_id(count)=residue_id
+            else 
+                cycle ! skips and goes to next line
+            endif    
+
+            print*,"label:",label
+            if(count<=nseg) then 
+                ! check that  
+                type_of_monomer_local(count)=type_map%get(label, exist)
+                if(.not. exist) then 
+                    print*,"Unknown particle type: ", label
+                    info = myio_err_chainsfile
+                    return
+                endif    
+            else 
+                print*,"count exceeded value of nseg"
+                info = myio_err_nseg
+                return
+            end if              
+
+            print*,"count=",count
+        
+        enddo
+
+        flag=.true.
+        do s=1,nseg
+            if( type_of_monomer_local(s)/=type_of_monomer(s)) then 
+                flag=.false.
+                print*,"type of segment number", s," not equal to expected type"
+                print*, type_of_monomer_local(s), type_of_monomer(s)
+            end if    
+        end do 
+        if(flag) then 
+            print*,"Processing types succesfull"
+        else
+            print*,"Processing types incorrectly "
+            info = myio_err_chainsfile
+            return
+        endif
+
+        close(un)
+
+
+        ! .. second pass 
+        
+        open(unit=newunit(un),file=fname,status='old',iostat=ios)
+        if(ios >0 ) then
+            print*, 'Error opening file : iostat =', ios
+            info = myio_err_chainsfile
+            return
+        endif
+        
+        ! .. read preamble
+        read(un,*,iostat=ios)natoms
+        if(ios/=0) isReadGood=.false.
+        read(un,*,iostat=ios) ! skip line
+        if(ios/=0) isReadGood=.false.  
+        print*,"natoms=",natoms
+
+        nelem(:)=1
+
+        do n=1,natoms
+            read(un,*,iostat=ios)species, posx, posy, posz, site_id, atom_name, residue_name, component, region, &
+              molecule_id, residue_id, strand, bp, nucleosome, linker, histone 
+
+            print*,species, site_id, component, histone, residue_name
+
+            if (component == "DNA") cycle
+
+            if (component == "protein" .and. region == "histone") then
+
+                ! Find segment s corresponding to this amino acid
+                s  = find_segment(molecule_id, residue_id, &
+                            segment_molecule_id, segment_residue_id)
+                nelem(s) = nelem(s) + 1
+            endif
+        
+        enddo
+
+        close(un)
+
+
+    end subroutine read_chains_xyz_nucl_volume_AIGCPlus_unsorted
+
+    subroutine read_chains_xyz_nucl_volume_AIGCPlus(info)
+
+        use myutils, only : newunit, lenText
+        use myio_err, only : myio_err_chainsfile, myio_err_nseg
+        use simple_dict_mod, only : dictionary
+        use aa_table, only : init_type_map
+        use globals, only : nseg
+        use chains, only : type_of_monomer, nelem, var_darray
+
+        integer, intent(inout) :: info
+
+        logical :: exist, isReadGood, flag
+        integer :: ios, un
+        character(len=13) :: fname
+
+        integer :: s, rankfile, count, n, sidechain_id, id
+        character(len=lenText) :: istr
+        integer, dimension(:), allocatable  :: type_of_monomer_local  
+        type(dictionary) :: type_map
+
+        ! variables in exstended xyz file  
+
+        integer :: natoms  
+        character(len=7):: species
+        real(dp) :: posx,posy,posz
+        integer :: site_id
+        character(len=3) :: atom_name, residue_name
+        character(len=7) :: component, region
+        integer ::  molecule_id, residue_id, strand, bp, nucleosome, linker
+        character(len=4) :: histone
+        character(len=7) :: label
+
+        ! book keeping ids
+        integer :: current_molecule_id
+        integer :: current_residue_id
+        integer :: current_segment_id
+
+        type(var_darray), dimension(:,:), allocatable   :: chain
+        real(dp) :: gyr_tensor(3,3)
+        real(dp) :: rtranslate(3)
+
+        info=0
+
+        ! make dictonary type_map
+
+        call init_type_map(type_map)
+        call type_map%print_values()
+        ! call make_invert_type_map(type_map,mapping_num_to_char)
+
+        ! .. open file                                                   
+        rankfile=0                                                                                        
+        write(istr,'(I4)')rankfile
+        fname='traj.'//trim(adjustl(istr))//'.xyz'
+    
+        inquire(file=fname,exist=exist)
+        if(exist) then
+            open(unit=newunit(un),file=fname,status='old',iostat=ios)
+        else
+            print*,' traj file :',fname,' does not exit'
+            info = myio_err_chainsfile
+            return
+        endif
+        if(ios >0 ) then
+            print*, 'Error opening file : iostat =', ios
+            info = myio_err_chainsfile
+            return
+        endif
+        
+        ! 1. first pass xyz file to find sequence and init dimension nelem(s) of chain(k,s)%elem(j)
+        ! read preamble
+        read(un,*,iostat=ios)natoms
+        if(ios/=0) isReadGood=.false.
+        read(un,*,iostat=ios) ! skip line
+        if(ios/=0) isReadGood=.false.  
+        print*,"natoms=",natoms
+
+        allocate(type_of_monomer_local(nseg))
+       
+        current_molecule_id = -1
+        current_residue_id  = -1
+        current_segment_id  = 0
+        
+        do n=1,natoms
+            read(un,*,iostat=ios)species, posx, posy, posz, site_id, atom_name, residue_name, component, region, &
+              molecule_id, residue_id, strand, bp, nucleosome, linker, histone 
+
+            ! print*,species, site_id, component, histone, residue_name
+
+            if (component == "DNA") then 
+
+                label = species(len_trim(species):len_trim(species))
+               ! print*,"label:",label
+                current_segment_id = current_segment_id + 1
+                nelem(current_segment_id) = 1
+                
+                type_of_monomer_local(current_segment_id)=type_map%get(label, exist)
+               
+                if(.not.exist) then 
+                    print*,"Unknown particle type: ", label
+                    info = myio_err_chainsfile
+                    return
+                end if  
+    
+            else if (component == "protein" .and. region == "histone") then
+
+                ! Check whether we have entered a new amino acid
+                if (molecule_id /= current_molecule_id .or. &
+                    residue_id /= current_residue_id) then
+
+                    current_molecule_id = molecule_id
+                    current_residue_id  = residue_id
+                    
+                    current_segment_id = current_segment_id + 1
+
+                    nelem(current_segment_id) = 1
+
+                    label = residue_name
+                    !print*,"label:",label
+                    
+                    type_of_monomer_local(current_segment_id)=type_map%get(label, exist)
+                  
+                    if(.not. exist) then 
+                        print*,"Unknown particle type: ", label
+                        info = myio_err_chainsfile
+                        return
+                    end if    
+
+                else
+                    ! Additional atoms belonging to the current amino acid
+                    nelem(current_segment_id) = nelem(current_segment_id) + 1
+                end if
+
+            end if
+        end do
+
+        if(current_segment_id>nseg) then   
+            print*,"current_segment_id exceeded value of nseg"
+            info = myio_err_nseg
+            return
+        end if              
+         
+        flag=.true.
+        do n=1,nseg
+            if( type_of_monomer_local(n)/=type_of_monomer(n)) then 
+                flag=.false.
+                print*,"type of segment number", n," not equal to expected type"
+                print*, type_of_monomer_local(n), type_of_monomer(n)
+            end if    
+        end do 
+
+        if(flag) then 
+            print*,"Processing types succesfull"
+        else
+            print*,"Processing types incorrectly "
+            info = myio_err_chainsfile
+            return
+        end if
+
+        close(un)
+
+        deallocate(type_of_monomer_local)
+
+        ! 2. allocate chain(k,s)%elem(j)
+
+        call allocate_chain_elements(nseg,nelem,chain)
+
+        ! 3. assign chain(k,s)%elem(j)
+
+        open(unit=newunit(un),file=fname,status='old',iostat=ios)
+        if(ios >0 ) then
+            print*, 'Error opening file : iostat =', ios
+            info = myio_err_chainsfile
+            return
+        endif
+        
+        ! second pass xyz file to assign  chain(k,s)%elem(j)
+        ! read preamble
+        read(un,*,iostat=ios)natoms
+        if(ios/=0) isReadGood=.false.
+        read(un,*,iostat=ios) ! skip line
+        if(ios/=0) isReadGood=.false.  
+       
+        current_molecule_id = -1
+        current_residue_id  = -1
+        current_segment_id  = 0
+
+        
+        do n=1,natoms
+            read(un,*,iostat=ios)species, posx, posy, posz, site_id, atom_name, residue_name, component, region, &
+              molecule_id, residue_id, strand, bp, nucleosome, linker, histone 
+
+            !print*,species, site_id, component, histone, residue_name
+
+            if (component == "DNA") then 
+                current_segment_id = current_segment_id + 1
+
+                chain(1,current_segment_id)%elem(1) = posx
+                chain(2,current_segment_id)%elem(1) = posy
+                chain(3,current_segment_id)%elem(1) = posz
+    
+            else if (component == "protein" .and. region == "histone") then
+
+                !    Check whether we have entered a new amino acid
+                if (molecule_id /= current_molecule_id .or. &
+                    residue_id /= current_residue_id) then
+
+                    current_molecule_id = molecule_id
+                    current_residue_id  = residue_id
+                    current_segment_id = current_segment_id + 1
+
+                    ! Counter for atoms other than CA and N
+                    sidechain_id = 2
+
+                endif
+
+                select case (trim(atom_name))
+
+                case ("CA")
+
+                    id = 1
+
+                case ("N")
+                
+                    id = 2
+
+                case default
+
+                    sidechain_id = sidechain_id + 1
+                    id = sidechain_id 
+
+                end select
+
+                chain(1,current_segment_id)%elem(id) = posx
+                chain(2,current_segment_id)%elem(id) = posy
+                chain(3,current_segment_id)%elem(id) = posz
+
+            endif
+         
+        end do
+
+        close(un)
+
+        ! init vnucl(j,t), nucl_elem_type(j,t), elem_charge(t) 
+
+        call assign_nucl_element(info)
+
+        ! discretization of chain
+
+        call discretize_chain_elem(chain,1,info)
+
+    end subroutine read_chains_xyz_nucl_volume_AIGCPlus
+
+    ! assign_nucl_elenent replaces read_nucl_elemnent for the cases MT pdb file is not read !! 
+    !   
+    ! compute : vnucl(j,t) = real(dp) volume of DNA or AA  element j of DNA or DNA type number t
+    !         : nucl_elem_type(j,t) = character(len=3) type of DNA or AA element j of DNA or AA type number t
+    !         : elem_charge(t) = array of integers: the element of AA element of AA t that is chargeable
+    
+    subroutine assign_nucl_element(info)
+
+        use globals, only : DEBUG
+        use chains, only : elem_charge, nucl_elem_type
+        use parameters, only :  vnucl
+        use parameters, only : vnucl_type_char, vnucl_type,  vnucl_type_isChargeable
+        use parameters, only : vpol, vsol
+        use chains, only : nsegtypes, nsegtypesAA
+        use simple_dict_mod, only : make_invert_type_map
+        use aa_table, only : type_map, aa_elem_type, init_type_map, mapping_num_to_char, init_aa_elem_type
+        use myio_err, only :  myio_err_nucl_elem_type  
+
+        integer, intent(inout) :: info
+
+        ! .. local variables
+        integer :: t, j, k, DNAid
+        character(len=3) :: list_type_char_DNA(6) 
+        integer :: list_type_int_DNA(6)
+        integer, allocatable :: nelemAA_type(:)    
+        character(len=3) :: type_id, elem_type_id 
+        integer :: max_len_seq, max_len_type_map, nelemtypes
+       
+        info = 0
+
+        call init_type_map(type_map)
+        call type_map%print_values()
+        call make_invert_type_map(type_map,mapping_num_to_char) ! equivalent to mapping_num_to_char in mod chains
+    
+        max_len_type_map = type_map%size()
+        max_len_seq = 13 ! magic number
+    
+        allocate(aa_elem_type(max_len_seq, max_len_type_map ))
+        allocate(nelemAA_type(max_len_type_map ))
+
+        call init_aa_elem_type(type_map, aa_elem_type)
+        
+        ! 1. init nelemAA_type : number of sidechains  for every type
+        nelemAA_type = 0
+        do t=1, max_len_type_map
+            do j=1, max_len_seq 
+                if(aa_elem_type(j,t)/="   ") nelemAA_type(t)=nelemAA_type(t)+1
+            end do
+            type_id = mapping_num_to_char(t)
+            print*,t,type_id,type_map%get(type_id),nelemAA_type(t)
+        end do
+
+        ! 2.  init  nelemAA not needed any more auxilairy varialble
+
+        ! 3.a allocate nelem_type 
+
+        if(.not.allocated(nucl_elem_type)) then 
+            nelemtypes = size(vnucl,1) 
+            allocate(nucl_elem_type(nelemtypes,nsegtypes))
+            nucl_elem_type = " "
+        else 
+            info = myio_err_nucl_elem_type  
+        end if
+       
+        ! 3. init  vnucl(j,t) and  nucl_elem_type(j,t) and  elem_charge(t)
+        !  assign amino acid elements only 
+
+        do t=1, nsegtypes 
+            if(nelemAA_type(t)>1) then ! is Amino acid
+                do j = 1, nelemAA_type(t)
+                    elem_type_id = aa_elem_type(j,t)
+                    ! print*,"t=",t,"j=",j,"elem_type=",elem_type_id
+                   
+                    vnucl(j,t) = find_vol_elem(elem_type_id)
+                    nucl_elem_type(j,t) = elem_type_id
+
+                    ! Look up atom type in the master atom-type database
+                    if (vnucl_type_isChargeable(j)) then
+                        elem_charge(t) = j
+                    end if
+                end do    
+            end if
+        end do    
+
+        ! 4. 
+        ! .. assign volume to vnucl that is from  DNA elements 
+        ! .. above loops assign vnucl only for the AAs 
+
+        list_type_char_DNA = (/"P  ","S  ","A  ","C  ","G  ","T  "/)
+        list_type_int_DNA  = 0
+
+        ! .. make list_type_int_DNA
+
+        do k=1,6                                ! 6 = number DNA elements 
+            type_id = list_type_char_DNA(k)
+            do t=1,nsegtypes
+                if( mapping_num_to_char(t) == type_id)  list_type_int_DNA(k) = t
+            enddo 
+        enddo
+
+        do k=1,6
+            DNAid = list_type_int_DNA(k)
+            if(DNAid/=0) then  ! in case the conformation is incomplete and does not 
+                vnucl(1,DNAid) = vpol(DNAid) * vsol
+                nucl_elem_type(1,DNAid) = list_type_char_DNA(k)  
+            endif
+        enddo 
+
+        ! .. end assignment DNA volume 
+
+        ! .. assign index to elem_charge  that is from  DNA elements 
+        ! .. above loops assign elem_charge only for the AAs
+
+        do k=1,6
+            DNAid = list_type_int_DNA(k)
+            if(DNAid/=0) then  ! in case the conformation is incomplete and does not 
+                if(list_type_char_DNA(k)=="P") then 
+                    elem_charge(DNAid) = 1
+                else 
+                    elem_charge(DNAid) = -1
+                endif
+            endif
+        enddo 
+
+        if(DEBUG) then
+            print*," "
+            print*,"DEBUG: output of read_nucl_elements : vnucl  "
+            print*,"j               t               vnucl(j,t)"
+            do t=1,nsegtypes
+                do j=1,nsegtypesAA
+                    print*,"j=",j," t=",t," ",vnucl(j,t)
+                enddo 
+            enddo
+
+            print*," "
+
+            print*,"DEBUG: output of read_nucl_elements : nucl_elem_type  "
+            print*,"j               t              nucl_elem_type  (j,t)"
+            do t=1,nsegtypes
+                do j=1,nsegtypesAA
+                    print*,"j=",j," t=",t," ",nucl_elem_type(j,t)
+                enddo 
+            enddo
+        end if       
+
+    end subroutine assign_nucl_element
+
+    subroutine discretize_chain_elem(chain_elem_index,conf,info)
+
+        use globals, only : nseg, nnucl, DEBUG, systype, cuantas
+        use volume, only : geometry, delta, nx, ny, nz, ut, vt, linearindexfromcoordinate, coordtoindex
+        use chains, only : nelem, var_darray, indexconf
+        use chains, only : allocate_indexconf, allocate_indexconfpair, allocate_nneighbor
+        use chains, only : allocate_indexconftriplet, allocate_ntriplet
+
+        use chains, only : logweightchain, no_overlapchain, segcm, sgraftpts
+        use chains, only : energychain, energychainLJ, energychainLJ0 
+        use chains, only : distphoscutoff
+        use chains, only : Rgsqr, Rendsqr, bond_angle, dihedral_angle, nucl_spacing, Asphparam
+        use chains, only : Asphparam
+        use eigenvalues, only : asphericty_parameter
+        use myutils, only : LogUnit
+        use myio_err, only : myio_err_geometry, myio_err_index
+        use myutils, only  : print_to_log, LogUnit, lenText, newunit, error_handler
+
+        ! extra 
+        use chains, only : type_of_monomer_char, type_of_monomer, nucl_elem_type
+
+        ! .. argument
+       
+        type(var_darray),intent(inout), dimension(:,:), allocatable   :: chain_elem_index
+        integer, intent(in) :: conf
+        integer, intent(out) :: info
+
+        ! .. local variables
+
+        integer :: s, k, j, idx,idx_tmp, tPhos !
+        real(dp) :: pos(3), pos_prism(3)
+        real(dp) :: chain(3,nseg)
+        real(dp) :: energy, energyLJ
+        real(dp) :: gyr_tensor(3,3)
+        integer :: un_traj, info_traj
+        integer  :: xi,yi,zi
+        real(dp) :: Lx,Ly,Lz,xcm,ycm,zcm, rcm(3),Lr(3) ! sizes box and center of mass box
+        real(dp) :: rtranslate(3)
+        real(dp) :: sqrdist, sqrDphoscutoff ! square distance and square cutoff for pair distances of phosphates
+        integer :: max_range_nneigh 
+        logical :: no_overlap, isCheck
+        ! overlap variables 
+        integer, dimension(:), allocatable   :: violation_sites
+        real(dp), dimension(:), allocatable   :: xnucl_violation_sites
+        type(violation_site), allocatable :: overlap_atoms(:)
+        integer  :: nviol
+        logical :: isvolfraclargerone
+        real(dp) :: rcom(3,nnucl)
+        integer :: scom 
+        character(len=lenText) :: text
+
+        energy = 0.0_dp
+        energyLJ = 0.0_dp
+        no_overlap = .true.
+
+        Lz= nz*delta            ! maximum height box 
+        Lx= nx*delta            ! maximum width box 
+        Ly= ny*delta            ! maximum depth box 
+        xcm= Lx/2.0_dp          ! center box
+        ycm= Ly/2.0_dp
+        zcm= Lz/2.0_dp
+        rcm=(/xcm,ycm,zcm/)
+        Lr=(/Lx,Ly,Lz/)
+
+        sqrDphoscutoff=distphoscutoff**2
+        max_range_nneigh = 12              
+
+        ! -1. translation such that chain(:,nrotpts) in origin 
+        ! 6.a translate conformation 
+
+        scom = sgraftpts(1)  
+        ! nucleosome id /segment number around which to centerwhole conformation
+        ! scom = nrotpts = nrotpts=rotation_triplets(1)
+
+        rtranslate(1) =  - chain_elem_index(1,scom)%elem(1) + xcm
+        rtranslate(2) =  - chain_elem_index(2,scom)%elem(1) + ycm
+        rtranslate(3) =  - chain_elem_index(3,scom)%elem(1) + zcm
+            
+        call translate_chain_elem_index(nseg,nelem,chain_elem_index,rtranslate) 
+       
+        do s=1,nseg
+            do k=1,3
+                chain(k,s)= chain_elem_index(k,s)%elem(1)
+            enddo
+        enddo    
+
+        if(DEBUG)then
+            un_traj=open_chain_elem_index_lammps_trj(info_traj)
+            call write_chain_elem_index_lammps_trj(un_traj,chain_elem_index)
+            close(un_traj)
+
+            un_traj=open_chain_lammps_trj(info_traj)
+            call write_chain_lammps_trj(un_traj,chain)
+            close(un_traj)
+
+        endif
+
+        call allocate_indexconf(cuantas,nseg,nelem)
+        ! pairs variable 
+        if(systype=="nucl_ionbin_Mg".or. systype=="nucl_ionbin_MgA".or. systype=="nucl_ionbin_Fe") then 
+            call allocate_indexconfpair(cuantas,nseg)
+            call allocate_nneighbor(cuantas,nseg)
+            tPhos = find_type_phosphate()
+        endif
+        ! triplet  variable 
+        if(systype=="nucl_ionbin_Fe") then 
+            print*,"allocate_indexconftriplet"
+            call allocate_indexconftriplet(cuantas,nseg)
+            call allocate_ntriplet(cuantas,nseg)
+        endif
+
+
+        ! make indexconfig i.e. place conformation on lattice
+
+        select case (geometry)
+        case ("cubic")
+
+            do s=1,nseg
+
+                ! transforming form real- to lattice coordinates  
+                
+                do j=1,nelem(s) 
+
+                    pos(1) = chain_elem_index(1,s)%elem(j)   
+                    pos(2) = chain_elem_index(2,s)%elem(j)
+                    pos(3) = chain_elem_index(3,s)%elem(j)
+
+                    xi = int(pos(1)/delta)+1
+                    yi = int(pos(2)/delta)+1
+                    zi = int(pos(3)/delta)+1
+
+                    if(isOutsideLattice(xi,yi,zi,nx,ny,nz)) then   
+
+                        text="Conformation outside box:"
+                        call print_to_log(LogUnit,text)  
+                        print*,text 
+                        print*,"isOutsideLattice= ", isOutsideLattice(xi,yi,zi,nx,ny,nz)
+                        print*,"chain_elem_index= ",(chain_elem_index(k,s)%elem(j),k=1,3)
+                        print*,"pos= ",pos(:),"s= ",s," j= ",j                          
+                        print*,"index=",idx, " xi=",xi," yi=",yi," zi=",zi, "conf=",conf,"s=",s 
+                        info = myio_err_index
+                        return
+
+                    end if
+
+                    call linearIndexFromCoordinate(xi,yi,zi,idx) ! function mapping 
+                    idx_tmp =coordtoindex(xi,yi,zi)                  ! hash table 
+                  
+                    if(idx/=idx_tmp) print*,"something went wrong!"
+
+                    indexconf(s,conf)%elem(j) = idx ! all other element
+
+                end do ! end j loop
+
+            enddo ! end s loop
+
+            if(systype=="nucl_ionbin_Mg".or.systype=="nucl_ionbin_MgA")  then
+
+                call find_phosphate_pairs(nseg,conf,tPhos,sqrDphoscutoff,chain,Lx,Ly,Lz)
+                call write_indexconfpair(nseg,conf,tPhos,sqrDphoscutoff)
+                call write_phosphate_pairs(.true.,conf,info)
+            
+            endif    
+
+            if(systype=="nucl_ionbin_Fe") then
+            
+                call find_phosphate_triplets(nseg,conf,tPhos,sqrDphoscutoff,chain,Lx,Ly,Lz)
+                call write_phosphate_triplets(.true.,conf,info)
+                call find_phosphate_pairs_exclude_triplets(nseg,conf,tPhos,sqrDphoscutoff,chain,Lx,Ly,Lz)
+                call write_indexconfpair(nseg,conf,tPhos,sqrDphoscutoff)
+                call write_phosphate_pairs(.true.,conf,info)
+                
+            endif  
+
+            ! if(isVdW) energyLJ = GBenergyeffective(chain_rot,nnucl,no_overlap)
+            
+            energyLJ = 0.0_dp ! GBenergyeffective(chain_rot,nnucl,no_overlap)
+
+            call maximum_xnucl(conf,isVolfracLargerOne,violation_sites,xnucl_violation_sites)
+            print*,"conf=",conf,"isVolfracLargerOne=",isVolfracLargerOne
+        
+            nviol=size(violation_sites)
+            print*,"nviol=",nviol
+
+            call find_overlap_atoms_lookup(nseg, nviol, violation_sites,  indexconf, overlap_atoms)
+            call print_overlap_atoms(nviol, violation_sites, xnucl_violation_sites, overlap_atoms)
+
+            if(isVolfracLargerOne) no_overlap=.false. 
+            
+            print*,"=> make_com_nucl_rotation" 
+            ! call make_com_nucl_rotation(chain_pbc,nnucl,unitvector_triplets,rcom)
+
+            energychainLJ(conf)    = energyLJ
+            energychain(conf)      = energy
+            no_overlapchain(conf)  = no_overlap 
+           ! Rgsqr(conf)            = radius_gyration_com_rotation(rcom,nnucl)
+           ! Rendsqr(conf)          = end_to_end_distance_com_rotation(rcom,nnucl)
+           !bond_angle(:,conf)     = bond_angles_com_rotation(rcom,nnucl)
+           ! dihedral_angle(:,conf) = dihedral_angles_com_rotation(rcom,nnucl)
+            !nucl_spacing(:,conf)   = nucleosomal_spacing_com_rotation(rcom,nnucl)
+            !gyr_tensor             = gyr_tensor_com_rotation(rcom,nnucl)
+            !Asphparam(conf)        = Asphericty_parameter(Rgsqr(conf),gyr_tensor)     
+                                
+        case("prism") 
+                
+            do s=1,nseg
+
+                ! apply elements other than CA
+                do j=1,nelem(s) 
+
+                    pos(1) = chain_elem_index(1,s)%elem(j)
+                    pos(2) = chain_elem_index(2,s)%elem(j)
+                    pos(3) = chain_elem_index(3,s)%elem(j)  
+
+                    pos_prism(1) = ut(pos(1),pos(2))
+                    pos_prism(2) = vt(pos(1),pos(2))
+                    pos_prism(3) = pos(3)
+                
+                end do
+
+                xi = int(pos_prism(1)/delta)+1
+                yi = int(pos_prism(2)/delta)+1
+                zi = int(pos_prism(3)/delta)+1
+
+                if(isOutsideLattice(xi,yi,zi,nx,ny,nz)) then   
+
+                    text="Conformation outside box:"
+                    call print_to_log(LogUnit,text)  
+                    print*,text  
+                    print*,"chain_elem_index= ",(chain_elem_index(k,s)%elem(j),k=1,3)
+                    print*,"pos_prism = ",pos_prism(:),"s= ",s," j= ",j                          
+                    print*,"index=",idx, " xi=",xi," yi=",yi," zi=",zi, "conf=",conf,"s=",s 
+                    info= myio_err_index
+                    return
+
+                endif
+
+                call linearIndexFromCoordinate(xi,yi,zi,idx)
+                    
+                indexconf(s,conf)%elem(j) = idx ! all other element
+
+            end do ! end s loop
+                
+            
+            ! energyLJ    = GBenergyeffective(chain_pbc,nnucl,no_overlap)  
+            print*,"=> make_com_nucl_rotation" 
+            ! call make_com_nucl_rotation(chain_bb,nnucl,unitvector_triplets,rcom)
+            call maximum_xnucl(conf,isVolfracLargerOne,violation_sites,xnucl_violation_sites)
+
+            print*,"conf=",conf,"isVolfracLargerOne=",isVolfracLargerOne
+            
+            if(isVolfracLargerOne) no_overlap=.false. 
+
+            energychainLJ(conf)    = energyLJ
+            energychain(conf)      = energy
+            no_overlapchain(conf)  = no_overlap 
+            Rgsqr(conf)            = radius_gyration_com_rotation(rcom,nnucl)
+            Rendsqr(conf)          = end_to_end_distance_com_rotation(rcom,nnucl)
+            bond_angle(:,conf)     = bond_angles_com_rotation(rcom,nnucl)
+            dihedral_angle(:,conf) = dihedral_angles_com_rotation(rcom,nnucl)
+            nucl_spacing(:,conf)   = nucleosomal_spacing_com_rotation(rcom,nnucl)
+            gyr_tensor             = gyr_tensor_com_rotation(rcom,nnucl)
+            Asphparam(conf)        = Asphericty_parameter(Rgsqr(conf),gyr_tensor)
+
+        case default
+
+            text="Error: in discretize_chain_elem geometry not cubic or prism: stopping program"
+            call print_to_log(LogUnit,text)
+            info = myio_err_geometry
+            return 
+                
+        end select
+
+    end subroutine discretize_chain_elem      
+
+
+
+    function find_segment(molecule_id, residue_id, &
+                              segment_molecule_id, segment_residue_id) result(seg_id)
+
+    
+        integer, intent(in) :: molecule_id, residue_id
+        integer, intent(in) :: segment_molecule_id(:)
+        integer, intent(in) :: segment_residue_id(:)
+        
+        integer :: seg_id   
+
+        integer :: i
+
+        ! Default: segment not found
+        seg_id = 0
+
+        do i = 1, size(segment_molecule_id)
+
+            if (segment_molecule_id(i) == molecule_id .and. &
+                segment_residue_id(i) == residue_id) then
+
+                seg_id = i
+                return
+
+            end if
+
+        end do
+
+    end function find_segment
+
+
+
+    subroutine read_nucl_centers(fname,nnucl,com,orient_vec,info)
+
+        use myutils, only    : newunit, lenText, error_handler, print_to_log, LogUnit
+        use myio_err, only : myio_err_inputfile,  myio_err_readfile, myio_err_nnucl
+
+        character(len=*),   intent(in)                            :: fname
+        integer,            intent(in)                            :: nnucl
+        real(dp), dimension(:,:) , intent(inout)                  :: com
+        real(dp), dimension(:,:) , intent(inout)                  :: orient_vec
+        integer, intent(out)                                      :: info 
+
+        ! local variables
+
+        integer           :: ios, un, n, nnuclfile
+        logical           :: isReadGood
+        character(len=lenText) :: text
+        real(dp)          :: pos(3)
+        real(dp)    :: orient_vec_norm
+        
+        ! variables im orientation file 
+        integer     :: numnucl                 ! number of nucleosome 
+        real(dp)    :: nxc,nyc,nzc             ! normal vector o   
+        real(dp)    :: qx,qy,qz,qw             ! associated quartrrnion  
+        real(dp)    :: Q11,Q12,Q13,Q21,Q22,Q23,Q31,Q32,Q33 ! map q disk frame 
+        real(dp)    :: fit_RMSD_nm,fit_max_error_nm
+         
+        info = 0
+        isReadGood=.true.
+
+        open(unit=newunit(un),file=fname,status='old',iostat=ios)
+        if(ios >0 ) then
+            print*, 'Error opening : ',fname,' file : iostat =', ios
+            info = myio_err_inputfile
+            return
+        endif
+
+        ! preamble
+        read(un,*,iostat=ios)nnuclfile 
+        if(ios/=0) isReadGood=.false.
+        read(un,*,iostat=ios) ! skip line
+        if(ios/=0) isReadGood=.false.
+        read(un,*,iostat=ios) ! skip line
+        if(ios/=0) isReadGood=.false.
+
+        if(.not.isReadGood) then
+            text="read error for centters.in" 
+            call print_to_log(LogUnit,text)
+            info = myio_err_readfile 
+            return
+        endif 
+
+        if(nnuclfile.ne.nnucl) then
+            text="nnucl in centers.in file not equal internal nnucl : stop program"
+            print*,"nnuclfile=",nnuclfile," nnucl=",nnucl
+            call print_to_log(LogUnit,text)
+            info = myio_err_nnucl
+            return
+        endif
+        
+    
+        do n=1,nnucl  
+            ! nucleosome cx_nm cy_nm cz_nm nx ny nz qx qy qz qw Q11 Q12 Q13 Q21 Q22 Q23 Q31 Q32 Q33 fit_RMSD_nm fit_max_error_nm
+    
+
+            read(un,*,iostat=ios)numnucl,pos(1),pos(2),pos(3),nxc,nyc,nzc,qx,qy,qz,qw,&
+                Q11,Q12,Q13,Q21,Q22,Q23,Q31,Q32,Q33,fit_RMSD_nm,fit_max_error_nm
+            
+        
+            if(ios/=0) isReadGood=.false.
+            
+            com(:,n) = pos
+            
+            orient_vec_norm = sqrt( nxc**2+ nyc**2+nzc**2) 
+            
+            orient_vec(1,n)=nxc/orient_vec_norm
+            orient_vec(2,n)=nyc/orient_vec_norm
+            orient_vec(3,n)=nzc/orient_vec_norm
+            
+        enddo
+
+        if(.not.isReadGood) then
+            text="read error for centters.in" 
+            call print_to_log(LogUnit,text)
+            info = myio_err_readfile 
+            return
+        endif 
+        
+        close(un)
+    
+    end subroutine read_nucl_centers
+        
+
 
     subroutine find_overlap_atoms_lookup(nseg, nviol, violation_sites,  indexconf, overlap_atoms)
 
-        use chains, only : var_iarray
+        use chains, only : var_iarray, nelem
         use volume, only : nx, ny,nz
 
         implicit none
@@ -5630,7 +6690,7 @@ end function compute_cuantas_no_overlap
         type(var_iarray), intent(in) :: indexconf(nseg,1)
         type(violation_site), allocatable, intent(out) :: overlap_atoms(:)
 
-        integer :: s, j, k, n
+        integer :: s, j, k, n, lat
         integer, allocatable :: counts(:)
         integer, allocatable :: violation_map(:)
 
@@ -5654,36 +6714,43 @@ end function compute_cuantas_no_overlap
         ! First pass: count atoms belonging to each violating site
         do s = 1, nseg
 
-            j = indexconf(s,1)%elem(1)
+            do j=1, nelem(s)
 
-            k = violation_map(j)
+                lat = indexconf(s,1)%elem(j)
+                k = violation_map(lat)
 
-            if (k > 0) then
-                counts(k) = counts(k) + 1
-            end if
+                if (k > 0) then
+                    counts(k) = counts(k) + 1
+                end if
 
-        end do
+            end do
+
+        end do    
 
 
-        ! Allocate atom ID arrays
+        ! Allocate element-pair arrays 
         do k = 1, nviol
-            allocate(overlap_atoms(k)%atom_ids(counts(k)))
+            allocate(overlap_atoms(k)%elements(counts(k)))
         end do
 
         ! Reset counters for filling arrays
         counts = 0
 
-        ! Second pass: store global segment IDs
+        ! Second pass: store segment and element IDs
         do s = 1, nseg
+            do j = 1, nelem(s)
 
-            j = indexconf(s,1)%elem(1)
+                lat = indexconf(s,1)%elem(j)
+                k = violation_map(lat)
 
-            k = violation_map(j)
+                if (k > 0) then
+                    counts(k) = counts(k) + 1
 
-            if (k > 0) then
-                counts(k) = counts(k) + 1
-                overlap_atoms(k)%atom_ids(counts(k)) = s
-            end if
+                    overlap_atoms(k)%elements(counts(k))%segment_id = s
+                    overlap_atoms(k)%elements(counts(k))%element_id = j
+                end if
+            
+            end do
 
         end do
 
@@ -5703,26 +6770,34 @@ end function compute_cuantas_no_overlap
         real(dp), intent(in) :: xnucl_violation_sites(nviol)
         type(violation_site), intent(in) :: overlap_atoms(:)
 
-        integer :: k, s
-        integer :: num_beads, lb,ub
+        integer :: k, m
+        integer :: num_elements
 
         print*,"Overlap violations: ",nviol
         print*,""   
 
         do k=1,nviol
 
-            num_beads = size(overlap_atoms(k)%atom_ids)
-            lb = lbound(overlap_atoms(k)%atom_ids, 1)
-            ub = ubound(overlap_atoms(k)%atom_ids, 1)
+            num_elements= size(overlap_atoms(k)%elements)
 
             print*,"Lattice site: ",violation_sites(k)
             print*,"coordinate  : ",indextocoord(violation_sites(k),:)
             print*,"xnucl       : ",xnucl_violation_sites(k)
-            print*,"Number beads: ",num_beads
-            print*,"Segment IDs : ",(overlap_atoms(k)%atom_ids(s),s=lb,ub)
-            print*,"            : ",(mapping_num_to_char(type_of_monomer(overlap_atoms(k)%atom_ids(s)))//" ",s=lb,ub)
+            print*,"Number elements: ",num_elements
+            print*,"Segment ID Elements ID  Type"
+            
+            do m = 1, num_elements
+
+                print*, overlap_atoms(k)%elements(m)%segment_id, &
+                    overlap_atoms(k)%elements(m)%element_id, &
+                    mapping_num_to_char(type_of_monomer( &
+                        overlap_atoms(k)%elements(m)%segment_id))
+
+            end do
+
             print*,""
-        end do 
+            
+        end do
 
     end subroutine  print_overlap_atoms
 

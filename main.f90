@@ -43,7 +43,7 @@ program main
     real(dp),  dimension(:), allocatable :: xstored   ! stored iteration vector
     real(dp),  dimension(:), allocatable :: fvec
 
-    integer :: i,c,num
+    integer :: t,i,c,num
     logical :: use_xstored
     logical :: isfirstguess
     logical :: issolution
@@ -58,6 +58,7 @@ program main
     real(dp), pointer :: list_val
     real(dp) :: list_step
     integer  :: nlist_elem, maxlist_elem, nlist_step
+    
     integer :: phoscutoff
     logical :: isVolfracLargerOne
     
@@ -95,6 +96,7 @@ program main
     ! .. init distributed volume  
     if(systype=="nucl_ionbin_sv".or.systype=="nucl_neutral_sv".or.systype=="nucl_ionbin_Mg".or. &
         systype=="nucl_ionbin_MgA".or.systype=="nucl_ionbin_Fe") then 
+        print*,"=> main: inside init distributed volume!!"
         call init_vnucl_type(info) ! ismonomer_chargeable etc needs to be set
         call error_handler(info,"init_vnucl_type")
     endif 
@@ -107,41 +109,46 @@ program main
     text='VdW interaction: isVdW = '//trim(adjustl(istr))
     call print_to_log(LogUnit,text) 
     print*,text
+    print*,'isAIGCPlus = ',isAIGCPlus
+    print*,'isAIGC     = ',isAIGC
+
  
-    if(isAIGC) then ! .. no side chain   
-        elem_charge=-1
-        do i=1,nsegtypes
-            if(ismonomer_chargeable(i)) elem_charge(i)= 1
-        enddo       
-        do i=1,size(elem_charge)
-            print*,"elem_charge(",i,")=",elem_charge(i)
+    if(isAIGC .or. isAIGCPlus) then 
+
+        elem_charge=0
+        do t=1,nsegtypes
+            if(ismonomer_chargeable(t)) elem_charge(t)= 1
         enddo
-        vnucl(1,:)=vpol*vsol
-        !print*,"Warning: vnucl is zero !!"
-        do i=1,size(vnucl,2)
-            print*,"vnucl(1,",i,")=",vnucl(1,i)
+        ! .. only backbone      
+        if(.not.isAIGCPlus) vnucl(1,:)=vpol*vsol
+         
+        do t=1,size(elem_charge)
+            print*,t,"elem_charge(",mapping_num_to_char(t),")=",elem_charge(t)," type of charge = ", type_of_charge(t)
         enddo
+        do i=t,size(vnucl,2)
+            print*,"vnucl(1,",t,")=",vnucl(1,t)
+        enddo
+
     endif
 
-    call make_chains(chainmethod,systype,isAIGC) 
+    call make_chains(chainmethod,systype,isAIGC,isAIGCPlus)
 
     call allocate_field(nx,ny,nz,nsegtypes)
    
     if(systype=="nucl_ionbin_Mg") then ! auxiliary array index_phos
         call find_phosphate_location(index_phos,inverse_index_phos,len_index_phos) 
         call allocate_index_neighbors_phos(maxneigh,len_index_phos)
+        print*,"Check meaning of phoscutoff?" 
         phoscutoff=int(distphoscutoff/delta)+2
         call make_table_index_neighbors_phos(phoscutoff,len_index_phos,index_phos) 
         call allocate_field_pairs(nx,ny,nz,maxneigh,7,len_index_phos) ! internal systype switch !
     endif
 
     if(systype=="nucl_ionbin_MgA") then 
-        phoscutoff=int(distphoscutoff/delta)+2
         call allocate_field_pairs(nx,ny,nz,maxneigh,7,len_index_phos) ! internal systype switch !
     endif   
     
     if(systype=="nucl_ionbin_Fe") then 
-        phoscutoff=int(distphoscutoff/delta)+2
         call allocate_field_pairs(nx,ny,nz,maxneigh,7,len_index_phos) ! internal systype switch !
         call allocate_field_triplets(11)
         call init_var_compute_fdisPPP

@@ -1,38 +1,9 @@
 module myio
 
     use precision_definition
+    use myio_err
+
     implicit none
-
-    ! return error values
-
-    integer, parameter ::  myio_err_systype   = 1
-    integer, parameter ::  myio_err_runtype   = 2
-    integer, parameter ::  myio_err_geometry  = 3
-    integer, parameter ::  myio_err_method    = 4
-    integer, parameter ::  myio_err_chaintype = 5
-    integer, parameter ::  myio_err_domain    = 6
-    integer, parameter ::  myio_err_inputfile = 7
-    integer, parameter ::  myio_err_input     = 8
-    integer, parameter ::  myio_err_bctype    = 9
-    integer, parameter ::  myio_err_label     = 10
-    integer, parameter ::  myio_err_VdWeps    = 11
-    integer, parameter ::  myio_err_nsegtypes = 12
-    integer, parameter ::  myio_err_chainmethod = 13
-    integer, parameter ::  myio_err_chainsfile = 14
-    integer, parameter ::  myio_err_energyfile = 15
-    integer, parameter ::  myio_err_dielect   = 16
-    integer, parameter ::  myio_err_graft     = 17
-    integer, parameter ::  myio_err_index     = 18
-    integer, parameter ::  myio_err_conf      = 19
-    integer, parameter ::  myio_err_nseg      = 20
-    integer, parameter ::  myio_err_inputlabel = 21
-    integer, parameter ::  myio_err_readfile  = 22
-    integer, parameter ::  myio_err_file_exist = 23
-    integer, parameter ::  myio_err_equilat   = 24 
-    integer, parameter ::  myio_err_GBtype    = 25
-    integer, parameter ::  myio_err_GBCOMtype = 26 
-    integer, parameter ::  myio_err_GBinputfile = 27
-    integer, parameter ::  myio_err_GBinputlabel = 28 
 
     integer :: num_cNaCl   ! number of salt concentration considered
     integer :: num_cMgCl2
@@ -66,9 +37,6 @@ module myio
     private
 
     public :: read_inputfile, output_individualcontr_fe, output, compute_vars_and_output, write_chain_config
-    public :: myio_err_chainsfile, myio_err_energyfile, myio_err_chainmethod, myio_err_geometry
-    public :: myio_err_graft, myio_err_index, myio_err_conf, myio_err_nseg, myio_err_readfile, myio_err_equilat 
-    public :: myio_err_GBinputfile, myio_err_GBinputlabel
     public :: num_cNaCl, num_cMgCl2, num_cKCl, num_cFeCl2, num_cFeCl3 
     public :: cNaCl_array, cMgCl2_array, cKCl_array, cFeCl2_array, cFeCl3_array
     public :: set_value_NaCl, set_value_MgCl2, set_value_KCl, set_value_FeCl2, set_value_FeCl3
@@ -100,7 +68,8 @@ subroutine read_inputfile(info)
     integer :: line
     logical :: isSet_maxnchains, isSet_maxnchainsxy, isSet_precondition, isSet_write_Palpha,  isSet_EnergyShift
     logical :: isSet_maxfkfunevals, isSet_maxniter, isSet_pbc_chains, isSet_GBtype, isSet_GBCOMtype
-    logical :: isSet_pO2, isSet_write_oxygen, isSet_isAIGC,  isSet_KionK, isSet_KionNa,  isSet_use_optimized
+    logical :: isSet_pO2, isSet_write_oxygen, isSet_isAIGC, isSet_isAIGCPlus, isSet_KionK, isSet_KionNa
+    logical :: isSet_use_optimized
 
     if (present(info)) info = 0
 
@@ -129,6 +98,7 @@ subroutine read_inputfile(info)
     isSet_GBCOMtype    =.false.
     isSet_pO2          =.false.
     isSet_isAIGC       =.false.
+    isSet_isAIGCPlus   =.false.
     isSet_KionK        =.false.
     isSet_KionNa       =.false. 
     isSet_use_optimized =.false. 
@@ -194,6 +164,9 @@ subroutine read_inputfile(info)
             case ('isAIGC')
                 read(buffer,*,iostat=ios) isAIGC
                 isSet_isAIGC=.true.
+            case ('isAIGCPlus')
+                read(buffer,*,iostat=ios) isAIGCPlus
+                isSet_isAIGCPlus=.true.
             case ('isChainEnergyFile')
                 read(buffer,*,iostat=ios) isChainEnergyFile
             case ('isEnergyShift')
@@ -294,6 +267,8 @@ subroutine read_inputfile(info)
                 read(buffer,*,iostat=ios) vnuclfname
             case('orientfname')
                 read(buffer,*,iostat=ios) orientfname
+            case('centersfname')
+                read(buffer,*,iostat=ios) centersfname
             case ('nx')
                 read(buffer,*,iostat=ios) nx
             case ('ny')
@@ -475,6 +450,7 @@ subroutine read_inputfile(info)
     call set_value_char_array_var(GBCOMtype, isSet_GBCOMtype,"rotation")
     call set_value_double_var(pO2,isSet_pO2,0.0_dp)
     call set_value_logical_var(isAIGC,isSet_isAIGC,.false.) 
+    call set_value_logical_var(isAIGCPlus,isSet_isAIGCPlus,.false.) 
     call set_value_double_var(KionNa,isSet_KionNa, 0.0_dp)
     call set_value_double_var(KionK, isSet_KionK, 0.0_dp)
     call set_value_logical_var(use_optimized,isSet_use_optimized,.true.)

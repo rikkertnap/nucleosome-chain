@@ -102,7 +102,7 @@
 
     integer, parameter :: lenfname=40
     character(len=lenfname) :: chainfname,vpolfname,pKafname,pKaionfname,typesfname,lsegfname,segcmfname
-    character(len=lenfname) :: mtpdbfname,vnuclfname,orientfname
+    character(len=lenfname) :: mtpdbfname,vnuclfname,orientfname, centersfname
 
     ! .. other physical quanties
   
@@ -152,7 +152,14 @@
 
     character(len=15) :: chainmethod  ! method of generating chains ="MC" or "FILE_XYZ" 
     character(len=8)  :: chaintype    ! type of chain: diblock,alt
-    logical :: isAIGC                 ! determine type of AA side chains used in combination with chainmethod FILE_XYZ
+    logical :: isAIGC                 ! select use of type of AA side chains used in combination with 
+                                      ! chainmethod FILE_XYZ and fcn using conformation representation   indexconf(s,conf)%elem(j) 
+                                      ! .true. only backbone range of j =nelem(s)=1
+                                      ! .false. use sidechain elements
+    logical :: isAIGCPlus             ! select source of sidechain information 
+                                      ! .true. side chain directionly from xyz coordinate file
+                                      ! .false. side chain indirectly from mtpdvfile  
+    
     integer :: readinchains           ! nunmber of used/readin chains
     integer :: chainperiod            ! peridociy of repeat of A or B block 
     integer :: maxnchainsrotations    ! number of rotations read in from input.in, assigned to maxnchain in chaingenerator default 12  
@@ -1297,6 +1304,8 @@ contains
 
         integer, intent(inout) :: info
 
+        print*,"=> inside  init_vnucl_type"
+
         call read_vnucl_type(vnucl_type,vnucl_type_char,vnucl_type_isChargeable,vnuclfname,info)
 
     end subroutine init_vnucl_type
@@ -1304,6 +1313,8 @@ contains
     subroutine init_vnucl
 
         use globals, only : systype
+
+         print*,"=> inside  init_vnucl"
 
         if(systype=="nucl_neutral_sv") vnucl=0.0_dp !vnucl=0.01_dp ! init
         if(systype=="nucl_ionbin_sv") vnucl=0.0_dp 
@@ -1758,6 +1769,8 @@ contains
         logical  :: isChargeable
 
         info = 0 ! return 
+
+        print*,"=> inside  read_vnucl_type"
 
         ! .. reading in of variables from file
         inquire(file=fname,exist=exist)

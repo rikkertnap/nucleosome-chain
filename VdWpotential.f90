@@ -1079,7 +1079,7 @@ contains
 
     
         use myutils, only : newunit, lenText
-        use myio, only : myio_err_chainsfile
+        use myio_err, only : myio_err_chainsfile
         use GB_potential, only : GBtype, GBCOMtype
 
         integer, intent(inout) :: info
@@ -1120,7 +1120,7 @@ contains
 
         use myutils, only : newunit
         use GB_potential, only : epsilonE, epsilonS 
-        use myio, only : myio_err_GBinputfile, myio_err_GBinputlabel
+        use myio_err, only : myio_err_GBinputfile, myio_err_GBinputlabel
 
         integer, intent(out), optional :: info
 
