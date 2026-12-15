@@ -135,7 +135,6 @@
     logical :: write_iondensities    ! if .true. ion density also outputted
     logical :: write_rotations       ! if .true. extra information by chain rotation test_rotate_nucl_chain written 
     logical :: write_frac            ! if .true. densityfrac, densityfracP and densityfacion also outputted
-    logical :: write_Palpha          ! if .true. Palpha is outputted
     logical :: write_sys_only        ! if .true. only systemfile and energy file outputted
     logical :: write_oxygen          ! if .true. xO2 is outputted
     

@@ -66,7 +66,7 @@ subroutine read_inputfile(info)
     character(len=100) :: io_msg  
     integer :: pos
     integer :: line
-    logical :: isSet_maxnchains, isSet_maxnchainsxy, isSet_precondition, isSet_write_Palpha,  isSet_EnergyShift
+    logical :: isSet_maxnchains, isSet_maxnchainsxy, isSet_precondition,  isSet_EnergyShift
     logical :: isSet_maxfkfunevals, isSet_maxniter, isSet_pbc_chains, isSet_GBtype, isSet_GBCOMtype
     logical :: isSet_pO2, isSet_write_oxygen, isSet_isAIGC, isSet_isAIGCPlus, isSet_KionK, isSet_KionNa
     logical :: isSet_use_optimized
@@ -88,7 +88,6 @@ subroutine read_inputfile(info)
     isSet_maxnchains   =.false.
     isSet_maxnchainsxy =.false.
     isSet_precondition =.false.
-    isSet_write_Palpha =.false.
     isSet_write_oxygen =.false.
     isSet_EnergyShift  =.false.
     isSet_maxfkfunevals =.false.
@@ -109,7 +108,6 @@ subroutine read_inputfile(info)
     write_localcharge  =.false.
     write_iondensities =.false.
     write_frac         =.false.
-    write_Palpha       =.false.
     write_sys_only     =.false.
     write_oxygen       =.false.
 
@@ -275,14 +273,6 @@ subroutine read_inputfile(info)
                 read(buffer,*,iostat=ios) ny
             case ('nz')
                 read(buffer,*,iostat=ios) nz
-            case ('write_localcharge')
-                read(buffer,*,iostat=ios) write_localcharge
-            case ('write_iondensities')
-                read(buffer,*,iostat=ios) write_iondensities
-            case ('write_frac')
-                read(buffer,*,iostat=ios) write_frac
-            case ('write_sys_only')
-                read(buffer,*,iostat=ios) write_sys_only
             case ('delta')
                 read(buffer,*,iostat=ios) delta
             case('unit_conv')
@@ -293,8 +283,6 @@ subroutine read_inputfile(info)
                 read(buffer,*,iostat=ios) sgraftpts(1),sgraftpts(2),sgraftpts(3)  
             case ('gamma')
                 read(buffer,*,iostat=ios) gamma
-            case ('write_mc_chains')
-                read(buffer,*,iostat=ios) write_mc_chains
             case ('precondition')
                 read(buffer,*,iostat=ios) precondition
                 isSet_precondition=.true.
@@ -326,16 +314,25 @@ subroutine read_inputfile(info)
                 read(buffer,*,iostat=ios) pKd%stepsize
             case ('pKd%delta')
                 read(buffer,*,iostat=ios) pKd%delta
+            
+            case ('write_localcharge')
+                read(buffer,*,iostat=ios) write_localcharge
+            case ('write_iondensities')
+                read(buffer,*,iostat=ios) write_iondensities
+            case ('write_frac')
+                read(buffer,*,iostat=ios) write_frac
+            case ('write_sys_only')
+                read(buffer,*,iostat=ios) write_sys_only
+            case ('write_mc_chains')
+                read(buffer,*,iostat=ios) write_mc_chains
             case ("write_struct")
                 read(buffer,*,iostat=ios) write_struct
             case ('write_rotations')
                 read(buffer,*,iostat=ios) write_rotations
-            case ('write_Palpha')
-                read(buffer,*,iostat=ios) write_Palpha
-                isSet_write_Palpha=.true.
             case ('write_oxygen')
                 read(buffer,*,iostat=ios) write_oxygen
                 isSet_write_oxygen=.true.
+
             case ('dielectscale%val')
                 read(buffer,*,iostat=ios) dielectscale%val
             case ('dielectscale%min')
@@ -443,7 +440,6 @@ subroutine read_inputfile(info)
     call set_value_logical_var(isEnergyShift,isSet_EnergyShift,.false.)
     call set_value_int_var(maxfkfunevals,isSet_maxfkfunevals,1000)
     call set_value_int8_var(maxniter,isSet_maxniter,int(1000,8))
-    call set_value_logical_var(write_Palpha,isSet_write_Palpha,.false.)
     call set_value_logical_var(write_oxygen,isSet_write_oxygen,.false.)
     call set_value_logical_var(pbc_chains, isSet_pbc_chains,.false.)
     call set_value_char_array_var(GBtype,isSet_GBtype,"PerssonLJ")
@@ -3448,7 +3444,7 @@ end subroutine output_individualcontr_fe
 
 subroutine make_filename_label(fnamelabel)
 
-    use globals, only : LEFT,RIGHT, systype, runtype, set_confor, local_conf, nnucl
+    use globals, only : LEFT,RIGHT, systype, runtype, set_confor, local_conf, nnucl, max_confor
     use parameters, only : cNaCl,cKCl,cCaCl2,cMgCl2,cFeCl2,cFeCl3
     use parameters, only : pHbulk,init_denspol,VdWscale,pKd,dielectscale
     use parameters, only : psiSL, psiSR, beta_times_e
@@ -3464,7 +3460,7 @@ subroutine make_filename_label(fnamelabel)
    
     denspol=init_denspol()
    
-    if(nnucl==1) then
+    if(max_confor==1) then
         sublabel="" 
     else
         call make_sublabel(set_confor,local_conf,sublabel)

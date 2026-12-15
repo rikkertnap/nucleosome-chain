@@ -5006,7 +5006,6 @@ end function compute_cuantas_no_overlap
 
         integer :: i,j,s,sprime,rot,g,gn,k,sAA ,tPhos ! dummy indices
         integer :: idx, idx_tmp                   ! index label
-        integer :: ix,iy,iz 
         integer :: conf,conffile        ! counts number of conformations  
         integer :: nsegfile             ! nseg in chain file      
         integer :: cuantasfile          ! cuantas in chain file                                              
@@ -5021,7 +5020,7 @@ end function compute_cuantas_no_overlap
         real(dp) :: energy, energyLJ, energyLJ_comb                                            
         character(len=25) :: fname
         character(lenText):: fname2
-        integer :: ios, rankfile, iosene
+        integer :: ios, rankfile
         character(len=30) :: str
         real(dp) :: scalefactor
         integer :: un,un_ene ! unit number
@@ -5032,7 +5031,7 @@ end function compute_cuantas_no_overlap
         logical :: isReadGood, isVolfracLargerOne
         integer :: nrotpts
         real(dp) :: equilat,equilat_rot
-        integer :: nelem2(3),nsegAA2 
+        integer :: nsegAA2 
         integer  :: segnumAAstart(nnucl), segnumAAend(nnucl) ! segment numbers first/last AAs 
         integer  :: orient_triplet_ref(3)
         real(dp) :: orient_vector_ref(3)
@@ -5969,7 +5968,7 @@ end function compute_cuantas_no_overlap
             if (component == "DNA") then 
 
                 label = species(len_trim(species):len_trim(species))
-               ! print*,"label:",label
+
                 current_segment_id = current_segment_id + 1
                 nelem(current_segment_id) = 1
                 
@@ -5988,15 +5987,11 @@ end function compute_cuantas_no_overlap
                     residue_id /= current_residue_id) then
 
                     current_molecule_id = molecule_id
-                    current_residue_id  = residue_id
-                    
+                    current_residue_id  = residue_id 
                     current_segment_id = current_segment_id + 1
-
                     nelem(current_segment_id) = 1
-
                     label = residue_name
-                    !print*,"label:",label
-                    
+                
                     type_of_monomer_local(current_segment_id)=type_map%get(label, exist)
                   
                     if(.not. exist) then 
@@ -6277,6 +6272,36 @@ end function compute_cuantas_no_overlap
 
     end subroutine assign_nucl_element
 
+    subroutine cov_discretize_chain_elem(chain_elem_index,cov)
+
+        use globals, only : nseg
+        use chains, only : nelem, var_darray
+        ! .. argument
+
+        type(var_darray),intent(inout), dimension(:,:), allocatable   :: chain_elem_index
+        real(dp), intent(out) :: cov(3)
+
+        integer :: s, j, npoints
+
+        cov = 0.0_dp
+        npoints = 0
+
+        ! The center of geometry weights every chain element equally.
+        do s=1,nseg
+            do j=1,nelem(s)
+                cov(1) = cov(1) + chain_elem_index(1,s)%elem(j)
+                cov(2) = cov(2) + chain_elem_index(2,s)%elem(j)
+                cov(3) = cov(3) + chain_elem_index(3,s)%elem(j)
+                npoints = npoints + 1
+            end do
+        end do
+
+        if (npoints > 0) cov = cov / real(npoints,dp)
+
+    end subroutine cov_discretize_chain_elem
+
+
+
     subroutine discretize_chain_elem(chain_elem_index,conf,info)
 
         use globals, only : nseg, nnucl, DEBUG, systype, cuantas
@@ -6285,7 +6310,7 @@ end function compute_cuantas_no_overlap
         use chains, only : allocate_indexconf, allocate_indexconfpair, allocate_nneighbor
         use chains, only : allocate_indexconftriplet, allocate_ntriplet
 
-        use chains, only : logweightchain, no_overlapchain, segcm, sgraftpts
+        use chains, only : logweightchain, no_overlapchain, segcm
         use chains, only : energychain, energychainLJ, energychainLJ0 
         use chains, only : distphoscutoff
         use chains, only : Rgsqr, Rendsqr, bond_angle, dihedral_angle, nucl_spacing, Asphparam
@@ -6315,6 +6340,7 @@ end function compute_cuantas_no_overlap
         integer  :: xi,yi,zi
         real(dp) :: Lx,Ly,Lz,xcm,ycm,zcm, rcm(3),Lr(3) ! sizes box and center of mass box
         real(dp) :: rtranslate(3)
+        real(dp) :: cov(3)
         real(dp) :: sqrdist, sqrDphoscutoff ! square distance and square cutoff for pair distances of phosphates
         integer :: max_range_nneigh 
         logical :: no_overlap, isCheck
@@ -6325,7 +6351,6 @@ end function compute_cuantas_no_overlap
         integer  :: nviol
         logical :: isvolfraclargerone
         real(dp) :: rcom(3,nnucl)
-        integer :: scom 
         character(len=lenText) :: text
 
         energy = 0.0_dp
@@ -6344,17 +6369,12 @@ end function compute_cuantas_no_overlap
         sqrDphoscutoff=distphoscutoff**2
         max_range_nneigh = 12              
 
-        ! -1. translation such that chain(:,nrotpts) in origin 
-        ! 6.a translate conformation 
+        ! Translate the complete conformation so its center of geometry is
+        ! at the center of the discrete lattice.
+        call cov_discretize_chain_elem(chain_elem_index,cov)
+        rtranslate = rcm - cov
 
-        scom = sgraftpts(1)  
-        ! nucleosome id /segment number around which to centerwhole conformation
-        ! scom = nrotpts = nrotpts=rotation_triplets(1)
-
-        rtranslate(1) =  - chain_elem_index(1,scom)%elem(1) + xcm
-        rtranslate(2) =  - chain_elem_index(2,scom)%elem(1) + ycm
-        rtranslate(3) =  - chain_elem_index(3,scom)%elem(1) + zcm
-            
+        print*,"rcm=",rcm
         call translate_chain_elem_index(nseg,nelem,chain_elem_index,rtranslate) 
        
         do s=1,nseg

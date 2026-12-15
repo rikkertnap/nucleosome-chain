@@ -198,6 +198,7 @@ module aa_table
     character(len=3)    :: TYR_seq(13)
     character(len=3)    :: SER_seq(7)
     character(len=3)    :: VAL_seq(8)
+    character(len=3)    :: ALY_seq(12)
 
     type(dictionary)  :: type_map
     character(len=3), allocatable :: aa_elem_type(:,:)
@@ -267,6 +268,7 @@ contains
         TYR_seq = (/"CA ","N  ","C  ","O  ","CB ","CG ","CD1","CD2","CE1","CE2","CZ ","OH ","OXT"/)
         SER_seq = (/"CA ","N  ","C  ","O  ","CB ","OG ","OXT"/)
         VAL_seq = (/"CA ","N  ","C  ","O  ","CB ","CG1","CG2","OXT"/)
+        ALY_seq = (/"CA ","N  ","C  ","O  ","CB ","CG ","CD ","CE ","NZ ","CH ", "OH ","CH3"/)
 
     end subroutine make_AA_seq
 

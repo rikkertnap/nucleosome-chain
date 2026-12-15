@@ -59,7 +59,6 @@ contains
             stop
         end select   
 
-
     end subroutine FEconf_entropy
 
    ! computes conformational entropy in neutral state 
@@ -74,7 +73,7 @@ contains
         use chains, only : bond_angle, dihedral_angle,avbond_angle, avdihedral_angle, avnucl_spacing       
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol, q, lnproshift
-        use parameters, only : vpol, write_Palpha
+        use parameters, only : vpol
         use myutils, only : newunit, lenText
 
         real(dp), intent(out) :: FEconf,Econf
@@ -91,17 +90,8 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1) 
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
 
-        !  .. opens file to save Palpha 
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif
-
-
-        !     .. executable statements 
+        !  .. executable statements 
 
         do t=1,nsegtypes
             do i=1,nsize
@@ -145,7 +135,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local +nucl_spacing(:,c)*pro         
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
                 
-                if(write_Palpha) write(un,*)pro/q
             endif   
 
         enddo
@@ -169,11 +158,6 @@ contains
         avdihedral_angle = dihedral_angle_local 
         avnucl_spacing = nucl_spacing_local 
         avAsphparam = Asphparam_local
-        
-    
-
-        if(write_Palpha) close(un)
-
 
     end subroutine FEconf_neutral
 
@@ -190,7 +174,7 @@ contains
         use chains, only : bond_angle, dihedral_angle,avbond_angle, avdihedral_angle
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol, q, lnproshift
-        use parameters, only : vpol, write_Palpha 
+        use parameters, only : vpol
         use myutils, only : newunit, lenText
 
         real(dp), intent(out) :: FEconf,Econf
@@ -207,17 +191,7 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1) 
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
         
-        !  .. opens file to save Palpha 
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif   
-
-       
-
         !     .. executable statements 
 
         do t=1,nsegtypes
@@ -260,7 +234,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local + nucl_spacing(:,c)*pro 
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
 
-               if(write_Palpha) write(un,*)pro/q
             endif   
         enddo
 
@@ -282,10 +255,7 @@ contains
         avdihedral_angle = dihedral_angle_local 
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local
-       
-
-        if(write_Palpha) close(un)
-
+    
     end subroutine FEconf_neutral_noVdW
 
 
@@ -299,7 +269,7 @@ contains
         use chains, only : bond_angle, dihedral_angle,avbond_angle, avdihedral_angle
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol,psi, fdis, q, lnproshift
-        use parameters, only : vpol, zpol, write_Palpha
+        use parameters, only : vpol, zpol
         use myutils, only : lenText, newunit
 
         real(dp), intent(out) :: FEconf,Econf
@@ -317,18 +287,10 @@ contains
         real(dp) :: gyr_tensor_local(3,3)
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=LenText) :: fname 
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif   
 
         ! .. communicate xsol,psi and fdsiA(:,1) and fdisB(:,1) to other nodes 
 
-
-        !     .. executable statements 
+        !  .. executable statements 
 
         do t=1,nsegtypes
             if(ismonomer_chargeable(t)) then
@@ -376,7 +338,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local+nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
            
-                if(write_Palpha) write(un,*)pro/q
             endif    
 
         enddo
@@ -403,9 +364,6 @@ contains
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local
 
-           
-        if(write_Palpha) close(un)
-
     end subroutine FEconf_brush_mul
 
 
@@ -419,7 +377,7 @@ contains
         use chains, only : bond_angle, dihedral_angle,avbond_angle, avdihedral_angle
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol, psi, fdis, q ,lnproshift
-        use parameters, only : vpol, zpol, write_Palpha
+        use parameters, only : vpol, zpol
         use myutils, only : lenText, newunit
         
         real(dp), intent(out) :: FEconf,Econf
@@ -437,16 +395,6 @@ contains
         real(dp) :: gyr_tensor_local(3,3)
         real(dp) :: Asphparam_local 
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-
-        if(write_Palpha) then
-             call make_filename_Palpha(fname,0)
-             open(unit=newunit(un),file=fname)
-        endif
-
-        
 
         !     .. executable statements 
 
@@ -498,7 +446,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local+ nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
            
-                if(write_Palpha) write(un,*)pro/q
             endif    
         enddo
         
@@ -511,8 +458,7 @@ contains
         gyr_tensor_local = gyr_tensor_local/q
         Asphparam_local = Asphparam_local/q
 
-        
-           
+
         FEconf =FEconf_local
         Econf  =Econf_local
         avRgsqr=Rgsqr_local
@@ -521,9 +467,6 @@ contains
         avdihedral_angle = dihedral_angle_local
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local
-
-           
-        if(write_Palpha) close(un)
 
     end subroutine FEconf_brush_mulnoVdW
 
@@ -556,21 +499,12 @@ contains
         real(dp) :: gyr_tensor_local(3,3)
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
 
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif   
- 
         ! .. executable statements 
-
-        
-            
+         
         do i=1,nsize
-              lnexppiA(i)=log(xsol(i))*vpolA(1)-zpolA(1)*psi(i)-log(fdisA(i,1)) ! auxiliary variable
-              lnexppiB(i)=log(xsol(i))*vpolB(1)-zpolB(1)*psi(i)-log(fdisB(i,1)) ! auxiliary variable
+            lnexppiA(i)=log(xsol(i))*vpolA(1)-zpolA(1)*psi(i)-log(fdisA(i,1)) ! auxiliary variable
+            lnexppiB(i)=log(xsol(i))*vpolB(1)-zpolB(1)*psi(i)-log(fdisB(i,1)) ! auxiliary variable
         enddo
        
     
@@ -609,7 +543,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local +nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
 
-                if(write_Palpha) write(un,*) pro/q   
             endif      
         enddo  
 
@@ -623,7 +556,6 @@ contains
         Asphparam_local = Asphparam_local/q 
 
         ! communicate FEconf
-
             
         FEconf=FEconf_local
         Econf=Econf_local
@@ -634,12 +566,8 @@ contains
         avnucl_spacing =  nucl_spacing_local
         avAsphparam = Asphparam_local
         
-           
-
         Econf=0.0_dp
          
-        if(write_Palpha) close(un)
-
     end subroutine FEconf_elect
 
 
@@ -655,7 +583,7 @@ contains
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol, psi, rhopol,q, lnproshift, fdisA, epsfcn, Depsfcn
         use field, only : xOHmin,xHplus,xNa,xCl,xMg,xCa,xFe2
-        use parameters, only : bornrad, lb, tA, write_Palpha
+        use parameters, only : bornrad, lb, tA
         use parameters, only : vpolAA, vsol, vNa, vCl, vFe2, vMg, vCa ,vpol
         use parameters, only : zNa, zCl, zFe2, zMg, zCa, zpolAA        
         use Poisson, only : Poisson_Equation_Eps, Poisson_Equation_Surface_Eps, grad_pot_sqr_eps_cubic
@@ -682,20 +610,12 @@ contains
         real(dp) :: gyr_tensor_local(3,3) 
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif   
 
         ! .. communicate xsol,psi and fdsiA(:,1) and fdisB(:,1) to other nodes 
 
         tcfdis(1)=1
         tcfdis(2)=4
         tcfdis(3)=6
-        
         
         !     .. executable statements 
 
@@ -719,8 +639,6 @@ contains
             !xRb(i)     = expmu%Rb*(xsol(i)**vRb)*exp(-born(lbr,bornrad%Rb,zRb)-psi(i)*zRb) ! Rb+ volume fraction
             !xCa(i)     = expmu%Ca*(xsol(i)**vCa)*exp(-born(lbr,bornrad%Ca,zCa)-psi(i)*zCa) ! Ca++ volume fraction 
             !xMg(i)     = expmu%Mg*(xsol(i)**vMg)*exp(-born(lbr,bornrad%Mg,zMg)-psi(i)*zMg) ! Mg++ volume fraction 
-
-
 
             Etotself = &           ! total self energy    
                 born(lbr,bornrad%pol  ,zpolAA(1))*rhopolAA(i)  + & ! rhpolAA(i)  = fdisA(i,1)*rhopolin(i,tA)
@@ -796,7 +714,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local + nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
 
-                if(write_Palpha) write(un,*)pro/q
             endif    
         enddo
 
@@ -809,8 +726,6 @@ contains
         gyr_tensor_local = gyr_tensor_local/q
         Asphparam_local = Asphparam_local/q
 
-        
-
         ! normalize
             
         FEconf=FEconf_local
@@ -821,9 +736,6 @@ contains
         avdihedral_angle = dihedral_angle_local
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local 
-        
-           
-        if(write_Palpha) close(un)
 
     end subroutine FEconf_brush_born
 
@@ -838,7 +750,7 @@ contains
         use chains, only : bond_angle, dihedral_angle,avbond_angle, avdihedral_angle 
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol,psi, fdis,q, lnproshift
-        use parameters, only : vnucl, vsol, zpol, write_Palpha
+        use parameters, only : vnucl, vsol, zpol
         use myutils, only : lenText, newunit
 
         real(dp), intent(out) :: FEconf,Econf
@@ -856,13 +768,6 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1)
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif   
 
         !     .. executable statements 
         do i=1,nsize   
@@ -919,7 +824,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local+nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
                 
-                if(write_Palpha) write(un,*)pro/q
             endif    
         enddo
         
@@ -943,8 +847,6 @@ contains
         avdihedral_angle = dihedral_angle_local
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local     
-         
-        if(write_Palpha) close(un)
 
     end subroutine FEconf_nucl_ionbin_sv
 
@@ -964,7 +866,7 @@ contains
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol,psi, q, lnproshift
         use field, only : gdisA,gdisB, fdisPP
-        use parameters, only : vnucl, vsol, write_Palpha
+        use parameters, only : vnucl, vsol
         ! use VdW, only : VdW_contribution_lnexp
         use myutils, only : lenText, newunit
         
@@ -983,15 +885,6 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1) 
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif
-
-        
 
         !     .. executable statements 
         do i=1,nsize   
@@ -1083,7 +976,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local+nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
                 
-                if(write_Palpha) write(un,*)pro/q
             endif
         enddo
         
@@ -1097,21 +989,17 @@ contains
 
         ! communicate 
 
-      
+        ! normalize
 
-            ! normalize
-
-            FEconf=FEconf_local
-            Econf =Econf_local
-            avRgsqr=Rgsqr_local
-            avRendsqr=Rendsqr_local
-            avbond_angle = bond_angle_local
-            avdihedral_angle = dihedral_angle_local
-            avnucl_spacing = nucl_spacing_local
-            avAsphparam = Asphparam_local
-            
-        if(write_Palpha) close(un)
-
+        FEconf=FEconf_local
+        Econf =Econf_local
+        avRgsqr=Rgsqr_local
+        avRendsqr=Rendsqr_local
+        avbond_angle = bond_angle_local
+        avdihedral_angle = dihedral_angle_local
+        avnucl_spacing = nucl_spacing_local
+        avAsphparam = Asphparam_local
+        
     end subroutine FEconf_nucl_ionbin_Mg
 
     subroutine FEconf_nucl_ionbin_MgA(FEconf,Econf)
@@ -1127,7 +1015,7 @@ contains
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol,psi, q, lnproshift
         use field, only : gdisA,gdisB, fdisPP_loc, fdisP2Mg_loc, fdisP2Fe2_loc,  fdisP2Fe3_loc
-        use parameters, only : vnucl, vsol, write_Palpha
+        use parameters, only : vnucl, vsol
         use myutils, only : lenText, newunit
         use modfcnMgexpl, only : compute_fdisPP
         
@@ -1146,13 +1034,6 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1) 
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif
 
         !     .. executable statements 
         do i=1,nsize   
@@ -1248,7 +1129,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local+nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
             
-                if(write_Palpha) write(un,*)pro/q
             endif    
         enddo
 
@@ -1271,9 +1151,6 @@ contains
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local
 
-            
-        if(write_Palpha) close(un)
-
     end subroutine FEconf_nucl_ionbin_MgA    
 
 
@@ -1292,7 +1169,7 @@ contains
         use field, only : xsol, psi, q, lnproshift
         use field, only : gdisA, gdisB, fdisPP_loc, fdisP2Mg_loc, fdisP2Fe2_loc,  fdisP2Fe3_loc
         use field, only : fdisPPP_loc1
-        use parameters, only : vnucl, vsol, write_Palpha
+        use parameters, only : vnucl, vsol
         use myutils, only : lenText, newunit
         use modfcnMgexpl, only : compute_fdisPP
         use modfcnFeexpl, only : compute_fdisPPP
@@ -1312,13 +1189,6 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1) 
         real(dp) :: Asphparam_local
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif
 
         !     .. executable statements 
         do i=1,nsize   
@@ -1430,8 +1300,7 @@ contains
                 dihedral_angle_local = dihedral_angle_local +dihedral_angle(:,c)*pro
                 nucl_spacing_local = nucl_spacing_local+nucl_spacing(:,c)*pro
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro
-            
-                if(write_Palpha) write(un,*)pro/q
+        
             endif    
         enddo
 
@@ -1454,9 +1323,6 @@ contains
         avnucl_spacing = nucl_spacing_local
         avAsphparam = Asphparam_local
 
-            
-        if(write_Palpha) close(un)
-
     end subroutine FEconf_nucl_ionbin_Fe    
 
     subroutine FEconf_nucl_neutral_sv(FEconf,Econf)
@@ -1469,7 +1335,7 @@ contains
         use chains, only : bond_angle, dihedral_angle,avbond_angle, avdihedral_angle, avnucl_spacing       
         use chains, only : Asphparam, avAsphparam, energychainLJ, no_overlapchain
         use field, only : xsol, q, lnproshift
-        use parameters, only : vsol, vnucl, write_Palpha
+        use parameters, only : vsol, vnucl
         use myutils, only : lenText, newunit
 
         real(dp), intent(out) :: FEconf,Econf
@@ -1486,14 +1352,6 @@ contains
         real(dp) :: nucl_spacing_local(nnucl-1)
         real(dp) :: Asphparam_local 
         integer  :: nbonds,ndihedrals,nangles
-        integer  :: un
-        character(len=lenText) :: fname
-
-        if(write_Palpha) then
-            call make_filename_Palpha(fname,0)
-            open(unit=newunit(un),file=fname)
-        endif
-
     
         ! .. executable statements 
 
@@ -1538,7 +1396,6 @@ contains
                 nucl_spacing_local = nucl_spacing_local +nucl_spacing(:,c)*pro   
                 Asphparam_local = Asphparam_local + Asphparam(c) * pro   
                 
-                if(write_Palpha) write(un,*)pro/q 
             endif    
         enddo
 
@@ -1553,241 +1410,16 @@ contains
         ! communicate local quantities
 
         ! normalize
+        
+        FEconf = FEconf_local
+        Econf = Econf_local
+        avRgsqr = Rgsqr_local
+        avRendsqr = Rendsqr_local
+        avbond_angle = bond_angle_local
+        avdihedral_angle = dihedral_angle_local 
+        avnucl_spacing = nucl_spacing_local 
+        avAsphparam = Asphparam_local
             
-            FEconf = FEconf_local
-            Econf = Econf_local
-            avRgsqr = Rgsqr_local
-            avRendsqr = Rendsqr_local
-            avbond_angle = bond_angle_local
-            avdihedral_angle = dihedral_angle_local 
-            avnucl_spacing = nucl_spacing_local 
-            avAsphparam = Asphparam_local
-            
-            
-        if(write_Palpha) close(un)
-
     end subroutine FEconf_nucl_neutral_sv
-
-
-
-    subroutine make_filename_Palpha(fname,rank)
-
-        use myutils, only : lenText
-
-        character(len=*), intent(inout) :: fname
-        integer, intent(in) :: rank
-
-        character(len=lenText) :: fnamelabel !, istr
-
-        call make_filename_label(fnamelabel)
-        fname='Palpha.'//trim(fnamelabel)//'.dat'
-
-    end subroutine make_filename_Palpha
-
-
-
-    ! Subroutine similar to subroutine  make_filename_label in module module myio in myio.f90
-    ! Subroutine used by make_filename_Palpa 
-    ! for output Palpha. Reason 'extra' subroutine module myio compile after conform_entropy
-    ! and extra variable in name to no exstention .dat.
-
-    subroutine make_filename_label(fnamelabel)
-
-        use globals, only : systype, runtype, set_confor, local_conf, nnucl
-        use parameters, only : cNaCl,cKCl,cCaCl2,cMgCl2,cFeCl2, cFeCl3, pHbulk
-        use parameters, only : init_denspol,VdWscale,pKd,dielectscale
-
-        character(len=*), intent(inout) :: fnamelabel
-
-        character(len=20) :: rstr
-        real(dp) :: denspol
-        character(len=40) :: sublabel
-
-        denspol=init_denspol()
-
-        !     .. make label filename
-
-        if(nnucl==1) then
-            sublabel="" 
-        else
-            call make_sublabel_Palpha(set_confor,local_conf,sublabel)
-        endif   
-
-        fnamelabel=trim(sublabel)
-
-        select case(systype)
-
-        case("elect","electnopoly","electA")
-
-            write(rstr,'(F5.3)')denspol
-            fnamelabel="phi"//trim(adjustl(rstr))
-            write(rstr,'(F5.3)')cNaCl
-            fnamelabel=trim(fnamelabel)//"cNaCl"//trim(adjustl(rstr))
-
-            if(cKCl/=0.0_dp) then
-                if(cKCl>=0.001_dp) then
-                    write(rstr,'(F5.3)')cKCl
-                else
-                    write(rstr,'(ES9.2E2)')cKCl
-                endif
-                fnamelabel=trim(fnamelabel)//"cKCl"//trim(adjustl(rstr))
-            endif
-
-            if(cCaCl2>=0.001) then
-                write(rstr,'(F5.3)')cCaCl2
-            elseif(cCaCl2>0.0) then
-                write(rstr,'(ES9.2E2)')cCaCl2
-            else
-                write(rstr,'(F3.1)')cCaCl2
-            endif
-            fnamelabel=trim(fnamelabel)//"cCaCl2"//trim(adjustl(rstr))
-            write(rstr,'(F7.3)')pHbulk
-            fnamelabel=trim(fnamelabel)//"pH"//trim(adjustl(rstr))
-
-        case("neutral","neutralnoVdW","nucl_neutral_sv")
-
-
-
-            if(denspol>=0.001) then
-                write(rstr,'(F5.3)')denspol
-            else
-                write(rstr,'(ES9.2E2)')denspol
-            endif
-
-            fnamelabel="phi"//trim(adjustl(rstr))
-            write(rstr,'(F5.3)')VdWscale%val
-            fnamelabel=trim(fnamelabel)//"VdWscale"//trim(adjustl(rstr))
-
-        case("brush_mul","brush_mulnoVdW","brushdna","nucl_ionbin","nucl_ionbin_sv",&
-            "brushborn","nucl_ionbin_Mg","nucl_ionbin_MgA")
-            
-            if(denspol>=0.001) then
-                write(rstr,'(F5.3)')denspol
-            else
-                write(rstr,'(ES9.2E2)')denspol
-            endif
-            
-            fnamelabel="phi"//trim(adjustl(rstr))
-
-            if(cNaCl>=0.001_dp) then
-                write(rstr,'(F5.3)')cNaCl
-            else
-                write(rstr,'(ES9.2E2)')cNaCl
-            endif
-            
-            fnamelabel=trim(fnamelabel)//"cNaCl"//trim(adjustl(rstr))
-
-            if(cKCl/=0.0_dp) then
-                if(cKCl>=0.001_dp) then
-                    write(rstr,'(F5.3)')cKCl
-                else
-                    write(rstr,'(ES9.2E2)')cKCl
-                endif
-                fnamelabel=trim(fnamelabel)//"cKCl"//trim(adjustl(rstr))
-            endif
-
-            if(cCaCl2/=0.0_dp) then
-                if(cCaCl2>=0.001) then
-                    if(cCaCl2>=0.01) then
-                        write(rstr,'(F5.3)')cCaCl2
-                    else
-                        write(rstr,'(F6.4)')cCaCl2
-                    endif  
-                elseif(cCaCl2>0.0) then
-                    write(rstr,'(ES9.2E2)')cCaCl2
-                else
-                    write(rstr,'(F3.1)')cCaCl2
-                endif
-                fnamelabel=trim(fnamelabel)//"cCaCl2"//trim(adjustl(rstr))
-            endif
-            
-            if(cMgCl2/=0.0_dp) then
-                if(cMgCl2>=0.001) then
-                    if(cMgCl2>=0.01) then
-                        write(rstr,'(F5.3)')cMgCl2
-                    else
-                        write(rstr,'(F6.4)')cMgCl2
-                    endif  
-                elseif(cMgCl2>0.0) then
-                    write(rstr,'(ES9.2E2)')cMgCl2
-                else
-                    write(rstr,'(F3.1)')cMgCl2
-                endif
-
-                fnamelabel=trim(fnamelabel)//"cMgCl2"//trim(adjustl(rstr))
-            endif
-
-            if(cFeCl2/=0.0_dp) then
-                if(cFeCl2>=0.001) then
-                    if(cFeCl2>=0.01) then
-                        write(rstr,'(F5.3)')cFeCl2
-                    else
-                        write(rstr,'(F6.4)')cFECl2
-                    endif  
-                elseif(cFeCl2>0.0) then
-                    write(rstr,'(ES9.2E2)')cFeCl2
-                else
-                    write(rstr,'(F3.1)')cFeCl2
-                endif
-                fnamelabel=trim(fnamelabel)//"cFeCl2"//trim(adjustl(rstr))
-            endif
-
-            if(cFeCl3/=0.0_dp) then
-                if(cFeCl3>=0.001) then
-                    if(cFeCl3>=0.01) then
-                        write(rstr,'(F5.3)')cFeCl3
-                    else
-                        write(rstr,'(F6.4)')cFECl3
-                    endif  
-                elseif(cFeCl3>0.0) then
-                    write(rstr,'(ES9.2E2)')cFeCl3
-                else
-                    write(rstr,'(F3.1)')cFeCl3
-                endif
-                fnamelabel=trim(fnamelabel)//"cFeCl3"//trim(adjustl(rstr))
-            endif
-
-            write(rstr,'(F7.3)')pHbulk
-            fnamelabel=trim(fnamelabel)//"pH"//trim(adjustl(rstr))
-
-            if(runtype=="rangepKd") then
-                if(pKd%val<0) then
-                    write(rstr,'(F5.2)')pKd%val
-                else
-                    write(rstr,'(F5.3)')pKd%val
-                endif
-                fnamelabel=trim(fnamelabel)//"pKd"//trim(adjustl(rstr))
-
-            elseif(runtype=="rangeVdWeps") then
-                write(rstr,'(F5.3)')VdWscale%val
-                fnamelabel=trim(fnamelabel)//"VdWscale"//trim(adjustl(rstr))
-
-            elseif(runtype=="rangedielect") then
-                write(rstr,'(ES9.2E2)')dielectscale%val
-                fnamelabel=trim(fnamelabel)//"dielectscale"//trim(adjustl(rstr))
-
-            endif
-
-
-        case default
-            print*,"Error in make_filename_label_Palpha subroutine"
-            print*,"Wrong value systype : ", systype
-        endselect
-
-    end subroutine make_filename_label
-
-    subroutine  make_sublabel_Palpha(set_confor,num_conf,sublabel)
-
-        integer, intent(in) :: set_confor, num_conf
-        character(len=*), intent(inout) :: sublabel
-
-        character(len=20) :: istr
-
-        write(istr,'(I4)')set_confor
-        sublabel="nset"//trim(adjustl(istr))
-        write(istr,'(I6)')num_conf
-        sublabel=trim(sublabel)//"conf"//trim(adjustl(istr))
-
-    end subroutine  make_sublabel_Palpha
 
 end module conform_entropy

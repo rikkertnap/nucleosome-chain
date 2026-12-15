@@ -60,7 +60,8 @@ A central configuration file is called 'input.in' that contain following key wor
 |		                        |                               | __copolyAB__: Arbitrary AB copolysequence. Read in from sequence.in |
 |                           |                               | __multi__: Arbitrary multi component sequnce. Read in from file named in `typesfname`.|
 | isAIGC `logical`          | Select AA side chain          | __TRUE__ : does not use AA side chains |
-|                           |                               | __FALSE__ : uses AA side chais.        |            
+|                           |                               | __FALSE__ : uses AA side chais.        |    
+| isAIGCPlus `logical`      | Select AA side chain          | __TRUE__ : does use side AA side chains |  
 | systype  `char`           | Sets the type of system		    | __elect__: weak polyacid no VdW interaction single surface tethered|
 |                           |                       		    | __neutral__:  neutral polymer plus VdW interaction |
 |                           |                       		    | __neutralnoVdW__:  neutral polymer no VdW interaction |
