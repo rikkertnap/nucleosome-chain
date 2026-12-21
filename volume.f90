@@ -22,7 +22,7 @@ module volume
     real(dp) :: cos_two_beta        ! sqrt(cos(beta)**2 - sin(beta)**2)=cos(2beta) scales u and v coordinates 
     real(dp) :: sin_two_beta        ! sin(2beta)  
     character(len=11) :: geometry
-
+   
     ! variable for grafting position
 
     ! integer :: sgraftpts(3)         ! triplet of units number of histone that is rotated into fixed orientation
@@ -32,7 +32,7 @@ module volume
     integer, dimension(:,:,:), allocatable :: coordtoindex 
     integer, dimension(:,:),  allocatable  :: indextocoord
 
-   integer, dimension(:,:), allocatable   :: indexneighbor
+    integer, dimension(:,:), allocatable   :: indexneighbor
 !    integer, dimension(:,:), allocatable   :: inverse_indexneighbor
     integer, dimension(:,:), allocatable   :: inverse_indexneighbor_phos
 
@@ -109,9 +109,9 @@ contains
         call init_lattice
 
         write(str,'(A20)')geometry
-        text="geometry="//trim(adjustl(str)) 
+        text="set: geometry = "//trim(adjustl(str)) 
         call print_to_log(LogUnit,text) 
-
+        print*,text
 
     end subroutine make_geometry
 

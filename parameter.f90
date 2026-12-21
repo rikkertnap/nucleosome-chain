@@ -137,6 +137,9 @@
     logical :: write_frac            ! if .true. densityfrac, densityfracP and densityfacion also outputted
     logical :: write_sys_only        ! if .true. only systemfile and energy file outputted
     logical :: write_oxygen          ! if .true. xO2 is outputted
+    logical :: write_lammpstraj      ! if .true. lammps traj is outputted
+    logical :: write_surf            ! if .true. output of  surface charge and potential 
+
     
     ! .. chain variables 
 
@@ -355,10 +358,16 @@ contains
         use volume
         use random
         use physconst
+        use myutils, only : print_to_log, lenText, logUnit
         
         implicit none      
         
         real(dp) :: vA,vB, vAA, vAMPS, vPEG
+        character(len=lenText) :: text
+
+        text='parse: init_constants'
+        call print_to_log(LogUnit,text)
+        print*,text
         
         !  .. initializations of variables
  
@@ -408,7 +417,7 @@ contains
         RFe3= 0.064_dp             ! radius of Fe3+ in nm
         RO2 = 0.3_dp               ! radius of  O2 in nm
 
-        print*,"Warning: init_contant:  value of volume radius of O2 ~ 0.3 nm!!"        
+        ! print*,"Warning: init_contant:  value of volume radius of O2 ~ 0.3 nm!!"        
         
         ! .. volume
         
@@ -546,12 +555,13 @@ contains
         use globals, only : nsegtypes,nseg,systype
         use chains, only : type_of_monomer_char,type_of_monomer,ismonomer_chargeable
         use physconst, only : Na
-        use myutils, only : error_handler
+        use myutils, only : error_handler, lenText
 
         real(dp) :: vA    
-        integer  :: i,tt,s,flag_one
+        integer  :: i,tt,s,num_charges
         logical  :: isApresent
         integer  :: info
+        character(len=lenText) :: text, istr
 
         ! determine segment type number of phosphate constaining segments
 
@@ -648,16 +658,19 @@ contains
             
 
         ! determine if there is only one seg type is chargeable
-        flag_one=0
+        num_charges=0
         do tt=1,nsegtypes
-            if(ismonomer_chargeable(tt)) flag_one=flag_one+1    
+            if(ismonomer_chargeable(tt)) num_charges = num_charges+1    
         enddo 
 
-        if(flag_one==0) then
-            print*,"Warning: init_dna: zero chargeable acid monomers types"
-        else if(flag_one>1) then
-            print*,"Warning: init_dna: more then one chargeable acid monomer types"
-        endif    
+        if(num_charges==0) then
+            text="mesg: init_dna: found zero chargeable monomers types"
+        else 
+            write(istr,'(I2)') num_charges
+            text="mesg: init_dna: "//trim(adjustl(istr))//" chargeable monomer types"
+        endif  
+
+        print*,text
 
         if(systype=="brushborn") then
 
@@ -1303,7 +1316,7 @@ contains
 
         integer, intent(inout) :: info
 
-        print*,"=> inside  init_vnucl_type"
+        print*,"parse: init_vnucl_type"
 
         call read_vnucl_type(vnucl_type,vnucl_type_char,vnucl_type_isChargeable,vnuclfname,info)
 
@@ -1313,7 +1326,7 @@ contains
 
         use globals, only : systype
 
-         print*,"=> inside  init_vnucl"
+        print*,"parse: init_vnucl"
 
         if(systype=="nucl_neutral_sv") vnucl=0.0_dp !vnucl=0.01_dp ! init
         if(systype=="nucl_ionbin_sv") vnucl=0.0_dp 
@@ -1769,7 +1782,7 @@ contains
 
         info = 0 ! return 
 
-        print*,"=> inside  read_vnucl_type"
+        print*,"parse: read_vnucl_type"
 
         ! .. reading in of variables from file
         inquire(file=fname,exist=exist)

@@ -51,6 +51,7 @@ module chains
     logical,dimension(:), allocatable           :: no_overlapchain          ! .true. chain conf overlaps, use of GBpotential as criteria 
     
     ! sgraftpts used to be in volume.f90
+    integer                                     :: padding                  ! number of lattice sites to add in translation of conformation
     integer                                     :: sgraftpts(3)             ! triplet of unit number of histone that is rotated into fixed orientation
     integer, dimension(:,:), allocatable        :: orientation_triplets     ! triplet of unit number for all nnucl histone
     integer, dimension(:,:), allocatable        :: unitvector_triplets      ! triplet of for norm vectors and com for all nnucl histone

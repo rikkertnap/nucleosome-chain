@@ -32,11 +32,6 @@ module chaingenerator
         type(overlap_element), allocatable :: elements(:)
     end type violation_site
 
-    ! type :: violation_site
-    !     integer :: index_lat
-    !     integer, allocatable :: atom_ids(:)
-    ! end type violation_site
-
 
     private 
 
@@ -70,9 +65,11 @@ subroutine make_chains(chainmethod,systype,isAIGC,isAIGCPlus)
     integer :: info
     character(len=lenText) :: text
 
-    if(systype=="nonuclcp") return ! alternate return
+    print*,"parse: make_chains"
 
     info = 0
+
+    if(systype=="nonuclcp") return ! alternate return
 
     select case (chainmethod)
     case ("MC")
@@ -85,6 +82,8 @@ subroutine make_chains(chainmethod,systype,isAIGC,isAIGCPlus)
         print*,text
         info = myio_err_chainmethod
     end select
+
+    if(info==0) print*,"mesg: make_chains succesful"
 
     call error_handler(info,"make_chains")
     
@@ -3226,15 +3225,15 @@ function open_output_file(filename,info)result(un)
 end function open_output_file
 
 
+
 subroutine write_phosphate_pairs(write_pairs,conf,info)
 
     use globals, only : cuantas,nseg
     use myutils, only : lenText, newunit
     use chains, only : type_of_monomer, nneigh, indexconfpair, distphoscutoff
-    use parameters, only : ta
-
-
-    implicit none 
+    
+    ! use parameters, only : 
+    ! ta = element type of phoshat  not assigned yet !!
 
     logical, intent(in) :: write_pairs
     integer, intent(in) :: conf
@@ -3250,21 +3249,18 @@ subroutine write_phosphate_pairs(write_pairs,conf,info)
     info=0
 
     if(write_pairs) then
-
-        tPhos = find_type_phosphate()
+    
+        tPhos = find_type_phosphate() 
         
         write(istr,'(I4)')conf
-        filename='phosphate_pairs.'//trim(adjustl(istr))//'.log'
+        filename='phosphate_pairs.conf'//trim(adjustl(istr))//'.log'
         
         !     .. opening file
         open(unit=newunit(un_pp),file=filename)
 
-        !un_pp=open_chain_struct_file(filename,info)
-
         write(un_pp,*)"phosphate pairs"
-        write(un_pp,*)"value ta=",ta, "value tPhos=",tPhos
+        write(un_pp,*)"value tPhos=",tPhos
         write(un_pp,*)"distphoscutoff=",distphoscutoff
-        
         write(un_pp,*)"conf=",conf
         do s=1,nseg
             write(un_pp,*)s,type_of_monomer(s),nneigh(s,conf),&
@@ -4128,7 +4124,7 @@ subroutine find_phosphate_pairs(nseg,conf,tPhos,sqrDphoscutoff,chain,Lx,Ly,Lz)
     real(dp), intent(in) :: chain(3,nseg)
     real(dp), intent(in) :: Lx,Ly,Lz
 
-    integer, parameter :: maxnneigh = 10
+    integer, parameter :: maxnneigh = 11
 
     integer :: s, sprime, i, j
     integer :: xi, yi, zi , idx
@@ -4142,8 +4138,9 @@ subroutine find_phosphate_pairs(nseg,conf,tPhos,sqrDphoscutoff,chain,Lx,Ly,Lz)
     allocate(list_of_pairs(nseg,maxnneigh))
     allocate(index_of_pairs(nseg,maxnneigh))
 
-    print*,"sqrDphoscutoff=",sqrDphoscutoff
-
+    print*,"parse: find_phosphate_pairs"
+    print*,"mesg: sqrDphoscutoff=",sqrDphoscutoff
+    
     do s=1,nseg 
         nneigh(s,conf)=0
         if(type_of_monomer(s)==tPhos) then ! tPhos equiv to ta which is not set yet 
@@ -5020,7 +5017,7 @@ end function compute_cuantas_no_overlap
         real(dp) :: energy, energyLJ, energyLJ_comb                                            
         character(len=25) :: fname
         character(lenText):: fname2
-        integer :: ios, rankfile
+        integer :: ios
         character(len=30) :: str
         real(dp) :: scalefactor
         integer :: un,un_ene ! unit number
@@ -5065,12 +5062,9 @@ end function compute_cuantas_no_overlap
         
         info=0
 
-        ! .. open file   
-
-        rankfile=set_confor                                                                                     
+        ! .. open file                                                                             
         
-        write(istr,'(I4)')rankfile
-        fname='traj.'//trim(adjustl(istr))//'.xyz'
+        fname='traj.xyz'
         
         inquire(file=fname,exist=exist)
         if(exist) then
@@ -5087,8 +5081,7 @@ end function compute_cuantas_no_overlap
         endif
 
         if(isChainEnergyFile) then
-            write(istr,'(I4)')rankfile
-            fname='energy.'//trim(adjustl(istr))//'.ene'
+            fname='energy.ene'
             inquire(file=fname,exist=exist)
             if(exist) then
                 open(unit=newunit(un_ene),file=fname,status='old',iostat=ios)
@@ -5735,7 +5728,6 @@ end function compute_cuantas_no_overlap
         integer, allocatable :: segment_molecule_id(:)
         integer, allocatable :: segment_residue_id(:)
         
-        
         info=0
 
         ! make dictonary type_map
@@ -5745,15 +5737,14 @@ end function compute_cuantas_no_overlap
         ! call make_invert_type_map(type_map,mapping_num_to_char)
 
         ! .. open file                                                   
-        rankfile=0                                                                                        
-        write(istr,'(I4)')rankfile
-        fname='traj.'//trim(adjustl(istr))//'.xyz'
+       
+        fname='traj.xyz'
     
         inquire(file=fname,exist=exist)
         if(exist) then
             open(unit=newunit(un),file=fname,status='old',iostat=ios)
         else
-            print*,' traj file :',fname,' does not exit'
+            print*,'traj file :',fname,' does not exit'
             info = myio_err_chainsfile
             return
         endif
@@ -5879,12 +5870,13 @@ end function compute_cuantas_no_overlap
 
     subroutine read_chains_xyz_nucl_volume_AIGCPlus(info)
 
-        use myutils, only : newunit, lenText
+        use myutils, only : newunit, lenText, print_to_log, LogUnit, error_handler
         use myio_err, only : myio_err_chainsfile, myio_err_nseg
         use simple_dict_mod, only : dictionary
         use aa_table, only : init_type_map
-        use globals, only : nseg
+        use globals, only : nseg, nnucl
         use chains, only : type_of_monomer, nelem, var_darray
+        use parameters, only : centersfname
 
         integer, intent(inout) :: info
 
@@ -5892,8 +5884,8 @@ end function compute_cuantas_no_overlap
         integer :: ios, un
         character(len=13) :: fname
 
-        integer :: s, rankfile, count, n, sidechain_id, id
-        character(len=lenText) :: istr
+        integer :: s, count, n, sidechain_id, id
+        character(len=lenText) :: istr, text
         integer, dimension(:), allocatable  :: type_of_monomer_local  
         type(dictionary) :: type_map
 
@@ -5918,29 +5910,34 @@ end function compute_cuantas_no_overlap
         real(dp) :: gyr_tensor(3,3)
         real(dp) :: rtranslate(3)
 
-        info=0
+        real(dp), dimension(:,:), allocatable  ::  rcom, uvec ! local rcom !!
+
+        info = 0
+
+        text = 'parse: AIGCplus conformation'
+        call print_to_log(LogUnit,text)
+        print*,text
 
         ! make dictonary type_map
 
+        print*,"set: typemap local"
         call init_type_map(type_map)
         call type_map%print_values()
         ! call make_invert_type_map(type_map,mapping_num_to_char)
 
         ! .. open file                                                   
-        rankfile=0                                                                                        
-        write(istr,'(I4)')rankfile
-        fname='traj.'//trim(adjustl(istr))//'.xyz'
+        fname='traj.xyz'
     
         inquire(file=fname,exist=exist)
         if(exist) then
             open(unit=newunit(un),file=fname,status='old',iostat=ios)
         else
-            print*,' traj file :',fname,' does not exit'
+            print*,'traj file :',fname,' does not exit'
             info = myio_err_chainsfile
             return
         endif
         if(ios >0 ) then
-            print*, 'Error opening file : iostat =', ios
+            print*,'Error opening file : iostat =', ios
             info = myio_err_chainsfile
             return
         endif
@@ -5951,7 +5948,7 @@ end function compute_cuantas_no_overlap
         if(ios/=0) isReadGood=.false.
         read(un,*,iostat=ios) ! skip line
         if(ios/=0) isReadGood=.false.  
-        print*,"natoms=",natoms
+        print*,"set: natoms =",natoms
 
         allocate(type_of_monomer_local(nseg))
        
@@ -6024,9 +6021,9 @@ end function compute_cuantas_no_overlap
         end do 
 
         if(flag) then 
-            print*,"Processing types succesfull"
+            print*,"mesg: processing types succesfull"
         else
-            print*,"Processing types incorrectly "
+            print*,"mesg: processing types incorrectly "
             info = myio_err_chainsfile
             return
         end if
@@ -6115,13 +6112,25 @@ end function compute_cuantas_no_overlap
 
         close(un)
 
-        ! init vnucl(j,t), nucl_elem_type(j,t), elem_charge(t) 
+        ! 4. init vnucl(j,t), nucl_elem_type(j,t), elem_charge(t) 
 
+        print*,"mesg: assign nucl elements"
         call assign_nucl_element(info)
+        if(info/=0) return
 
-        ! discretization of chain
+        ! 5. read rcom from file
 
-        call discretize_chain_elem(chain,1,info)
+        allocate(rcom(3,nnucl)) 
+        allocate(uvec(3,nnucl)) 
+
+        print*,"mesg: read rcom"
+        call read_nucl_centers(centersfname,nnucl,rcom,uvec,info) 
+        if(info/=0) return
+       
+
+        ! 6. discretization of chain
+
+        call discretize_chain_elem(chain,rcom,uvec, 1,info)
 
     end subroutine read_chains_xyz_nucl_volume_AIGCPlus
 
@@ -6155,6 +6164,7 @@ end function compute_cuantas_no_overlap
        
         info = 0
 
+        print*,"set: typemap global"
         call init_type_map(type_map)
         call type_map%print_values()
         call make_invert_type_map(type_map,mapping_num_to_char) ! equivalent to mapping_num_to_char in mod chains
@@ -6167,6 +6177,7 @@ end function compute_cuantas_no_overlap
 
         call init_aa_elem_type(type_map, aa_elem_type)
         
+        print*,"set: nelemAA_type = number of sidechains  for every type"
         ! 1. init nelemAA_type : number of sidechains  for every type
         nelemAA_type = 0
         do t=1, max_len_type_map
@@ -6272,6 +6283,10 @@ end function compute_cuantas_no_overlap
 
     end subroutine assign_nucl_element
 
+
+    ! computes the center of mass of geometry of chain_elem_index 
+    ! return : real(dp) cov(3)
+
     subroutine cov_discretize_chain_elem(chain_elem_index,cov)
 
         use globals, only : nseg
@@ -6300,9 +6315,35 @@ end function compute_cuantas_no_overlap
 
     end subroutine cov_discretize_chain_elem
 
+    ! computes the minimal x,y,z coordinate of chain_elem_index 
+    ! return : real(dp) rmin(3)
 
+    subroutine rmin_discretize_chain_elem(chain_elem_index,rmin)
 
-    subroutine discretize_chain_elem(chain_elem_index,conf,info)
+        use globals, only : nseg
+        use chains, only : nelem, var_darray
+        ! .. argument
+
+        type(var_darray),intent(inout), dimension(:,:), allocatable   :: chain_elem_index
+        real(dp), intent(out) :: rmin(3)
+
+        integer :: s, j, k
+
+        rmin(1)=chain_elem_index(1,1)%elem(1)
+        rmin(2)=chain_elem_index(2,1)%elem(1)
+        rmin(3)=chain_elem_index(3,1)%elem(1)
+
+        do s=1,nseg
+            do j=1,nelem(s)
+                do k=1,3
+                    rmin(k) = min(rmin(k),chain_elem_index(k,s)%elem(j))
+                end do 
+            end do
+        end do
+
+    end subroutine rmin_discretize_chain_elem
+
+    subroutine discretize_chain_elem(chain_elem_index,rcom,uvector,conf,info)
 
         use globals, only : nseg, nnucl, DEBUG, systype, cuantas
         use volume, only : geometry, delta, nx, ny, nz, ut, vt, linearindexfromcoordinate, coordtoindex
@@ -6310,7 +6351,7 @@ end function compute_cuantas_no_overlap
         use chains, only : allocate_indexconf, allocate_indexconfpair, allocate_nneighbor
         use chains, only : allocate_indexconftriplet, allocate_ntriplet
 
-        use chains, only : logweightchain, no_overlapchain, segcm
+        use chains, only : logweightchain, no_overlapchain, segcm, padding
         use chains, only : energychain, energychainLJ, energychainLJ0 
         use chains, only : distphoscutoff
         use chains, only : Rgsqr, Rendsqr, bond_angle, dihedral_angle, nucl_spacing, Asphparam
@@ -6319,6 +6360,9 @@ end function compute_cuantas_no_overlap
         use myutils, only : LogUnit
         use myio_err, only : myio_err_geometry, myio_err_index
         use myutils, only  : print_to_log, LogUnit, lenText, newunit, error_handler
+        use parameters, only : write_lammpstraj
+        use VdW_potential, only : GBenergyeff, init_GBenergy_for_AIGCchains
+        
 
         ! extra 
         use chains, only : type_of_monomer_char, type_of_monomer, nucl_elem_type
@@ -6326,6 +6370,8 @@ end function compute_cuantas_no_overlap
         ! .. argument
        
         type(var_darray),intent(inout), dimension(:,:), allocatable   :: chain_elem_index
+        real(dp), intent(inout),dimension(:,:), allocatable :: rcom
+         real(dp), intent(inout),dimension(:,:), allocatable :: uvector
         integer, intent(in) :: conf
         integer, intent(out) :: info
 
@@ -6337,10 +6383,9 @@ end function compute_cuantas_no_overlap
         real(dp) :: energy, energyLJ
         real(dp) :: gyr_tensor(3,3)
         integer :: un_traj, info_traj
-        integer  :: xi,yi,zi
-        real(dp) :: Lx,Ly,Lz,xcm,ycm,zcm, rcm(3),Lr(3) ! sizes box and center of mass box
-        real(dp) :: rtranslate(3)
-        real(dp) :: cov(3)
+        integer  :: xi, yi, zi
+        real(dp) :: Lx, Ly, Lz, xcm, ycm, zcm, rcm(3), Lr(3) ! sizes box and center of mass box
+        real(dp) :: rtranslate(3), cov(3), rmin(3), rpadding(3)
         real(dp) :: sqrdist, sqrDphoscutoff ! square distance and square cutoff for pair distances of phosphates
         integer :: max_range_nneigh 
         logical :: no_overlap, isCheck
@@ -6350,40 +6395,52 @@ end function compute_cuantas_no_overlap
         type(violation_site), allocatable :: overlap_atoms(:)
         integer  :: nviol
         logical :: isvolfraclargerone
-        real(dp) :: rcom(3,nnucl)
+        ! real(dp) :: rcom(3,nnucl)
         character(len=lenText) :: text
+
+        text = 'parse: discretize_chain_elem'
+        call print_to_log(LogUnit,text)
+        print*,text
 
         energy = 0.0_dp
         energyLJ = 0.0_dp
         no_overlap = .true.
+        call init_GBenergy_for_AIGCchains(info)
 
-        Lz= nz*delta            ! maximum height box 
-        Lx= nx*delta            ! maximum width box 
-        Ly= ny*delta            ! maximum depth box 
-        xcm= Lx/2.0_dp          ! center box
-        ycm= Ly/2.0_dp
-        zcm= Lz/2.0_dp
-        rcm=(/xcm,ycm,zcm/)
-        Lr=(/Lx,Ly,Lz/)
-
-        sqrDphoscutoff=distphoscutoff**2
+        Lz = nz*delta            ! maximum height box 
+        Lx = nx*delta            ! maximum width box 
+        Ly = ny*delta            ! maximum depth box 
+        xcm = Lx/2.0_dp          ! center box
+        ycm = Ly/2.0_dp
+        zcm = Lz/2.0_dp
+        rcm = (/xcm,ycm,zcm/)
+        Lr = (/Lx,Ly,Lz/)
+        rpadding = (/padding,padding,padding/)
+        sqrDphoscutoff = distphoscutoff**2
         max_range_nneigh = 12              
 
-        ! Translate the complete conformation so its center of geometry is
-        ! at the center of the discrete lattice.
         call cov_discretize_chain_elem(chain_elem_index,cov)
-        rtranslate = rcm - cov
+        call rmin_discretize_chain_elem(chain_elem_index,rmin)
 
-        print*,"rcm=",rcm
+        ! Translate the complete conformation by minimal coordiantes distance plus padding 
+        rtranslate = rpadding - rmin
+
+        print*,"set: rcm = ",rcm
+        print*,"set: cov = ",cov
+        print*,"set: rmin = ",rmin
+        print*,"set: rtranslate = ",rtranslate
+
         call translate_chain_elem_index(nseg,nelem,chain_elem_index,rtranslate) 
-       
+
+        ! auxilairy variable chain needed by find_phosphate pairs
         do s=1,nseg
             do k=1,3
                 chain(k,s)= chain_elem_index(k,s)%elem(1)
             enddo
         enddo    
 
-        if(DEBUG)then
+        if(write_lammpstraj) then
+
             un_traj=open_chain_elem_index_lammps_trj(info_traj)
             call write_chain_elem_index_lammps_trj(un_traj,chain_elem_index)
             close(un_traj)
@@ -6443,7 +6500,7 @@ end function compute_cuantas_no_overlap
                     end if
 
                     call linearIndexFromCoordinate(xi,yi,zi,idx) ! function mapping 
-                    idx_tmp =coordtoindex(xi,yi,zi)                  ! hash table 
+                    idx_tmp = coordtoindex(xi,yi,zi)                  ! hash table 
                   
                     if(idx/=idx_tmp) print*,"something went wrong!"
 
@@ -6471,35 +6528,32 @@ end function compute_cuantas_no_overlap
                 
             endif  
 
-            ! if(isVdW) energyLJ = GBenergyeffective(chain_rot,nnucl,no_overlap)
-            
-            energyLJ = 0.0_dp ! GBenergyeffective(chain_rot,nnucl,no_overlap)
+            energyLJ = 0.0_dp 
+            energyLJ = GBenergyeff(nnucl,rcom,uvector,no_overlap)
+            print*,"mesg: GB energy= ", energyLJ," energy based no_overlap = ", no_overlap
 
             call maximum_xnucl(conf,isVolfracLargerOne,violation_sites,xnucl_violation_sites)
-            print*,"conf=",conf,"isVolfracLargerOne=",isVolfracLargerOne
+            print*,"mesg: conf=",conf,"isVolfracLargerOne=",isVolfracLargerOne
         
             nviol=size(violation_sites)
-            print*,"nviol=",nviol
+            print*,"mesg: nviol=",nviol
 
             call find_overlap_atoms_lookup(nseg, nviol, violation_sites,  indexconf, overlap_atoms)
             call print_overlap_atoms(nviol, violation_sites, xnucl_violation_sites, overlap_atoms)
 
             if(isVolfracLargerOne) no_overlap=.false. 
-            
-            print*,"=> make_com_nucl_rotation" 
-            ! call make_com_nucl_rotation(chain_pbc,nnucl,unitvector_triplets,rcom)
-
+           
             energychainLJ(conf)    = energyLJ
             energychain(conf)      = energy
             no_overlapchain(conf)  = no_overlap 
-           ! Rgsqr(conf)            = radius_gyration_com_rotation(rcom,nnucl)
-           ! Rendsqr(conf)          = end_to_end_distance_com_rotation(rcom,nnucl)
-           !bond_angle(:,conf)     = bond_angles_com_rotation(rcom,nnucl)
-           ! dihedral_angle(:,conf) = dihedral_angles_com_rotation(rcom,nnucl)
-            !nucl_spacing(:,conf)   = nucleosomal_spacing_com_rotation(rcom,nnucl)
-            !gyr_tensor             = gyr_tensor_com_rotation(rcom,nnucl)
-            !Asphparam(conf)        = Asphericty_parameter(Rgsqr(conf),gyr_tensor)     
-                                
+            Rgsqr(conf)            = radius_gyration_com_rotation(rcom,nnucl)
+            Rendsqr(conf)          = end_to_end_distance_com_rotation(rcom,nnucl)
+            bond_angle(:,conf)     = bond_angles_com_rotation(rcom,nnucl)
+            dihedral_angle(:,conf) = dihedral_angles_com_rotation(rcom,nnucl)
+            nucl_spacing(:,conf)   = nucleosomal_spacing_com_rotation(rcom,nnucl)
+            gyr_tensor             = gyr_tensor_com_rotation(rcom,nnucl)
+            Asphparam(conf)        = Asphericty_parameter(Rgsqr(conf),gyr_tensor)     
+
         case("prism") 
                 
             do s=1,nseg
@@ -6542,11 +6596,11 @@ end function compute_cuantas_no_overlap
                 
             
             ! energyLJ    = GBenergyeffective(chain_pbc,nnucl,no_overlap)  
-            print*,"=> make_com_nucl_rotation" 
+            ! print*,"=> make_com_nucl_rotation" 
             ! call make_com_nucl_rotation(chain_bb,nnucl,unitvector_triplets,rcom)
             call maximum_xnucl(conf,isVolfracLargerOne,violation_sites,xnucl_violation_sites)
 
-            print*,"conf=",conf,"isVolfracLargerOne=",isVolfracLargerOne
+            print*,"mesg: conf=",conf,"isVolfracLargerOne=",isVolfracLargerOne
             
             if(isVolfracLargerOne) no_overlap=.false. 
 
@@ -6710,7 +6764,7 @@ end function compute_cuantas_no_overlap
         type(var_iarray), intent(in) :: indexconf(nseg,1)
         type(violation_site), allocatable, intent(out) :: overlap_atoms(:)
 
-        integer :: s, j, k, n, lat
+        integer :: s, j, k, lat
         integer, allocatable :: counts(:)
         integer, allocatable :: violation_map(:)
 
@@ -6794,7 +6848,8 @@ end function compute_cuantas_no_overlap
         integer :: num_elements
 
         print*,"Overlap violations: ",nviol
-        print*,""   
+        
+        if(nviol/=0) print*,""   
 
         do k=1,nviol
 

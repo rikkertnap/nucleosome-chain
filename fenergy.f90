@@ -65,6 +65,8 @@ contains
        
         character(len=70) :: text 
 
+        print*,"parse: fcnergy"
+
         select case (systype) 
         case ("brush_mul","brush_mulnoVdW","brushdna","nucl_ionbin")
         
@@ -2365,16 +2367,16 @@ contains
         if (.not. allocated(sumxpol))  then 
             allocate(sumxpol(nsegtypes),stat=ier)
             if( ier/=0 ) print*,"allocation failure in check_volume_nucl_ionbin_Mg"
-        endif
+        end if
 
         if (.not. allocated(deltaxpol))  then 
             allocate(deltaxpol(nsegtypes),stat=ier)
             if( ier/=0 ) print*,"allocation failure in check_volume_nucl_ionbin_Mg"
-        endif
+        end if
 
         do t=1,nsegtypes 
             sumxpol(t) = sum(xpol_t(:,t))*volcell     
-        enddo
+        end do
         
        ! add volume due to ion binding 
 
@@ -2393,7 +2395,7 @@ contains
                             ! volume fraction only consider Na and K ionpairing
                             deltaxpol(t) = deltaxpol(t)+rhopol_charge(i,t)*(gdisA(i,3,t)*deltavpolstateNa+&
                                 gdisA(i,4,t)*deltavpolstateK)
-                        enddo
+                        end do
 
                          deltaxpol(t)=deltaxpol(t)*volcell
 
@@ -2404,11 +2406,11 @@ contains
                         do i=1,nsize
                             ! volume fraction only consider Cl ionpairing
                             deltaxpol(t) = deltaxpol(t)+rhopol_charge(i,t)*gdisB(i,3,t)*deltavpolstateCl
-                        enddo 
+                        end do 
                         
                         deltaxpol(t)=deltaxpol(t)*volcell                        
     
-                    endif     
+                    end if     
                     
 
                 else ! t=tPhos = ta  phosphate 
@@ -2435,9 +2437,9 @@ contains
                             avfdisA(11)*deltavpolstatePFe3 + avfdisA(12)*deltavpolstateP2Fe3 + &
                             avfdisA(13)*deltavpolstateP3Fe3 ) 
            
-                endif    
-            endif
-        enddo 
+                end if    
+            end if
+        end do 
         
         sumvolnucl=calculate_sumvolnucl() 
         checksumxpoltot=sum(sumxpol)-sum(deltaxpol) - sumvolnucl
@@ -2448,8 +2450,9 @@ contains
 
             print*,"Warning: checksumxpoltot larger epsilon_sumxpol ",epsilon_sumxpol
             print*,"checksumxpoltot = ",checksumxpoltot  
-            
-            print*,"sumdeltaxpol    = ",deltaxpol
+            do t=1,nsegtypes
+                print*,"sumdeltaxpol(",t,") = ",deltaxpol(t)
+            end do    
             print*,"sumvolnucl      = ",sumvolnucl
             print*,"sumrhophos      = ",sumrhophos
             print*,"sumxphos        = ",sumxphos
@@ -2457,9 +2460,9 @@ contains
             print*,"deltaxpol(tPhos)   = ",deltaxpol(tPhos)  
             do t=1,nsegtypes
                 print*,"sumxpol(",t,") = ",sumxpol(t)
-            enddo
+            end do
 
-        endif
+        end if
 
     end subroutine check_volume_nucl_ionbin_Mg
 

@@ -80,7 +80,7 @@ A central configuration file is called 'input.in' that contain following key wor
 |                           |                               |                       Does not allocate fdisPP pairs as nucl_ionbin_Mg |
 |                           |                               |  __nucl_ionbin_Fe__ : nucleosome with ionbinding to both phosphate and AAs | 
 |                           |                               |                      volume distributed use Phosphate pairs instead of monomers |  
-|                           |                               |                      Included Fe3+ binding                                      |       
+|                           |                               |                      Included Fe3 binding                                      |       
 |runtype`char`              | Sets type of run              | __inputcspH__ : loop over pH and salt concentration from file salt.in|
 |                           |   	                          | __inputMgpH__ : loop over pH and  Mg salt concentration from file saltMg.in |
 |                           |                               | __inputcsKClpH__ : loop over pH and K salt concentration from file salt.in | 
@@ -128,58 +128,69 @@ A central configuration file is called 'input.in' that contain following key wor
 |mtpdbfname `char`          | name file containing the molecular elements for each AA of histone core  ||
 |vnuclfname `char`          | name file containing the volumes of different elements  ||
 |orientfname `char`         | name file containing the triplet of segment id numbers number of AA used to orient  ||
+|centersfname `char`        | name file containing the centers of all nucleosomes ||
 |nx `int`                   | number of lattice cells in x-direction. Unit: delta ||
 |ny `int`                   | number of lattice cells in y-direction. Unit: delta || 
 |nz `int`		                 | number of lattice cells in z-direction. Unit: delta || 
-|write_localcharge `logical`		| If .true. write local charge to output files | if not set default: __.false.__ |
-|write_iondensities `logical`		| If .true. write iondensities to output files | if not set default: __.false.__ |
 |delta `int`			             | size of one lattice cell      Unit: nm           ||
-|unit_conv `real`		      	  | Scaling of coordinates of conformations       | unit_conv = 1.0 assume unit conf is nm|
-|                           | that are read in from  FILE                   | unit_conv = 0.1 assume unit conf is Angstrom |     
-|geometry `char`            | set geometry or shape of lattice  | __cubic__ : Cartesian lattice |
-|                           |                                   | __prism__ : oblique lattice   |
-|sgraft `int`               | Segment id numbers of three residue that are used | triplet of int | 
-|                           | to rotate and translate the nucluesome chain      ||                
+|unit_conv `real`		      	  | Scaling of coordinates of conformations           | unit_conv = 1.0 assume unit conf is nm|
+|                           | that are read in from  FILE                         | unit_conv = 0.1 assume unit conf is Angstrom |     
+|geometry `char`            | set geometry or shape of lattice                    | __cubic__ : Cartesian lattice |
+|                           |                                                     | __prism__ : oblique lattice   |
+|sgraft `int`               | Segment id numbers of three residue that are used   | triplet of int | 
+|                           | to rotate and translate the nucluesome chain        ||     
+|padding `int`              | extra lattice sites added in tranlation of configuration | __5__ :" default |
+|                           | used only of if isAIGCPlus==.true. | |               
 |gamma `real`               | angle between the none-orthogonal prism basis vectors, unit: radian | |
-|write_mc_chain `logical`   | if .true. writes MC chain to file  ||  
-|precondition `logical`     | if precondition==".true."  precondition | __.false.__ : default if not set |
-|maxniter `int`             | maximum of nonlinear iterations | if not set : default maxiter=1000 |
+|write_mc_chain `logical`   | if .true. writes MC chain to file  | |  
+|precondition `logical`     | if precondition==".true."  precondition              | __.false.__ : default if not set |
+|maxniter `int`             | maximum of nonlinear iterations                      | if not set : default maxiter=1000 |
 |maxfkfunevals `int`        | maximum of fcn evaluations | if not set : default maxfkfunevlas=1000 |
 |dielect_env `char`         | Selects the dielect function                         | __linear__ |
 |                           | only used for systype="brushvarelec" and "brushborn" | __constant__ |
 |                           |                                                      | __MaxwellGarnett__ |     
-|                           | Following variables describe VdW interactions. | |
-|VdWeps%val `real`	         | Strength VdW parameter 	Unit: kBT    |  |
-|VdWeps%min `real`		        | Minimum strength VdW parameter  Unit: kBT    |  |
-|VdWeps%max `real`			       | Maximum strength VdW parameter  Unit: kBT    |  |
-|VdWeps%stepsize `real`	    | Stepsize strength VdW parameter     Unit: kBT  | |
-|VdWeps%delta `real`	       | Minimal allowed stepsize. Stopping criteria  Unit: kBT    | |
-|pKd%val `real`	            | Strength pKd parameter 	    |  |
-|pKd%min `real`			          | Minimum strength pKd parameter    |  |
-|pKd%max `real`			          | Maximum strength pKd parameter      |  |
-|pKd%stepsize `real`	       | Stepsize strength pKd parameter     |  |
-|pKd%delta `real`			        | Minimal allowed stepsize. Stopping criteria    |  |
+|                           | Following variables describe VdW interactions.       | |
+|VdWeps%val `real`	        | Strength VdW parameter 	Unit: kBT                    | |
+|VdWeps%min `real`		      | Minimum strength VdW parameter  Unit: kBT            | |
+|VdWeps%max `real`			    | Maximum strength VdW parameter  Unit: kBT            | |
+|VdWeps%stepsize `real`	    | Stepsize strength VdW parameter     Unit: kBT        | |
+|VdWeps%delta `real`	      | Minimal allowed stepsize. Stopping criteria  Unit: kBT    | |
+|pKd%val `real`	            | Strength pKd parameter 	            |  |
+|pKd%min `real`			        | Minimum strength pKd parameter      |  |
+|pKd%max `real`			        | Maximum strength pKd parameter      |  |
+|pKd%stepsize `real`	      | Stepsize strength pKd parameter     |  |
+|pKd%delta `real`			      | Minimal allowed stepsize. Stopping criteria    |  |
 |write_struct `logical`     | if .true. writing of nucleosome chain properties to file ||
 |                           | bond angle, dihedral angle, Rend-to-end, Radius of gyration | if not set default: __.false.__| 
 |                           | and inter nucleosome spacing or distance  ||
-|write_rotations `logical`  | if .true. extra output on  nucleosome chain rotation calculation | if not set default: __.false.__|
-|write_Palpha    `logical`  | if .true. writing of  Palpha for all conformation                | if not set default: __.false.__|
-|dielectscale%val `real`	   | Strength dielectscale parameter Unit: dielect of water	    |  |
-|dielectscale%min `real`			 | Minimum strength dielectscale parameter    |  |
-|dielectscale%max `real`			 | Maximum strength dielectscaleparameter      |  |
+|write_localcharge `logical`		| If .true. write local charge to output files | if not set default: __.false.__ |
+|write_iondensities `logical`		| If .true. write iondensities to output files | if not set default: __.false.__ |
+|write_frac `logical`       | if .true. write degree of dissociation           | if not set default: __.false.__|
+!write_sys_only `logical`   | if .true. write only systemfile                  | if not set default: __.false.__|
+
+|write_mc_chains `logical`. | If .true. write conforamtion of mc chains        | if not set default: __.false.__ |
+|write_struct `logical`     | if .true. write structural information to file   | if not set default: __.false.__|
+!write_rotations `logical`  | if .true. write only systemfile                  | if not set default: __.false.__|
+!write_oxygen `logical`     | if .true. write oxygen density                   | if not set default: __.false.__|
+!write_lammpstrj `logical`  | if .true. write conformationinto lammps  file    | if not set default: __.false.__|
+
+
+|dielectscale%val `real`	  | Strength dielectscale parameter Unit: dielect of water	    |  |
+|dielectscale%min `real`		| Minimum strength dielectscale parameter    |  |
+|dielectscale%max `real`		| Maximum strength dielectscaleparameter      |  |
 |dielectscale%stepsize `real`| Stepsize strength dielectscale parameter     |  |
-|dielectscale%delta `real`	 | Minimal allowed stepsize. Stopping criteria    |  |
-|distphoscutoff `real`       | Cutoff distance to decide if two phospate can for a pair. Unit: nm| suggested value 0.80 nm|
-|pbc_chain      `logical`    | if .true. writing of periodic boundary condition are used for conformations | if not set default: __.false.__|
-|GBtype      `char` | Selects type of Gay-Berne potential to use for VdW/hydrophobic interaction  | __GBLJ__: Gay-Berne potential full Lennard Jones         |
-|  |  | __PerssonLJ__: Gay-Berne-Persson potential full Lennard Jones|
+|dielectscale%delta `real`	| Minimal allowed stepsize. Stopping criteria    |  |
+|distphoscutoff `real`      | Cutoff distance to decide if two phospate can for a pair. Unit: nm| suggested value 0.80 nm|
+|pbc_chain      `logical`   | if .true. writing of periodic boundary condition are used for conformations | if not set default: __.false.__|
+|GBtype      `char`         | Selects type of Gay-Berne potential to use for VdW/hydrophobic interaction  | __GBLJ__: Gay-Berne potential full Lennard Jones         |
+|                           |  | __PerssonLJ__: Gay-Berne-Persson potential full Lennard Jones|
 |  |  | __GBVdW__: Gay-Berne potential only Van der Waals    |
 |  |  | __PerssonVdW__: Gay-Berne_Persson potential only Van der Waals    |
 |GBCOMtype      `char` | Selects method  to determined COM and unitvector for Gay-Berne potential | __Simple__: use COM nearest AA for COM and two AAs for unitvector        |
 |  |  | __SimpleCOM__:  use determine COM expliciet and two AAs for unitvector   |
 |  |  | __rotatation__: use rotation of reference points for COM and unitvector     |
-|use_optimized 'logical'      | if .true. uses optimized version of fcn for         | |
-|                             | systype=='nucl_ionbin_MgA'                          | |   
+|use_optimized 'logical'    | if .true. uses optimized version of fcn for         | |
+|                           | systype=='nucl_ionbin_MgA'                          | |   
 
 Format other input files:
 

@@ -50,14 +50,15 @@ subroutine read_inputfile(info)
     use globals
     use parameters
     use surface
-    use myutils, only : newunit
-    use chains, only : sgraftpts, distphoscutoff 
+    use myutils, only : newunit, lenText, LogUnit, print_to_log
+    use chains, only : sgraftpts, distphoscutoff, padding
     use GB_potential, only : GBtype, GBCOMtype
 
     integer, intent(out), optional :: info
 
     ! .. local arguments
 
+    character(len=lenText) :: text
     integer :: info_sys, info_bc, info_run, info_geo, info_meth, info_chaintype, info_VdWeps
     integer :: info_chainmethod, info_dielect, info_GB, info_GBCOM
     character(len=8) :: fname
@@ -68,10 +69,21 @@ subroutine read_inputfile(info)
     integer :: line
     logical :: isSet_maxnchains, isSet_maxnchainsxy, isSet_precondition,  isSet_EnergyShift
     logical :: isSet_maxfkfunevals, isSet_maxniter, isSet_pbc_chains, isSet_GBtype, isSet_GBCOMtype
-    logical :: isSet_pO2, isSet_write_oxygen, isSet_isAIGC, isSet_isAIGCPlus, isSet_KionK, isSet_KionNa
-    logical :: isSet_use_optimized
+    logical :: isSet_pO2, isSet_isAIGC, isSet_isAIGCPlus, isSet_KionK, isSet_KionNa
+    logical :: isSet_use_optimized, isSet_padding
+    logical :: isSet_nsegsource, isSet_s_begin, isSet_s_end
+
+    logical :: isSet_write_oxygen, isSet_write_surf ,isSet_write_mc_chains, isSet_write_lammpstraj 
+    logical :: isSet_write_struct, isSet_write_rotations, isSet_write_localcharge  
+    logical :: isSet_write_iondensities, isSet_write_frac, isSet_write_sys_only     
+   
+
 
     if (present(info)) info = 0
+
+    text='parse: inputfile'
+    call print_to_log(LogUnit,text)
+    print*,text
 
     !     .. reading in of variables from file
     write(fname,'(A8)')'input.in'
@@ -88,7 +100,6 @@ subroutine read_inputfile(info)
     isSet_maxnchains   =.false.
     isSet_maxnchainsxy =.false.
     isSet_precondition =.false.
-    isSet_write_oxygen =.false.
     isSet_EnergyShift  =.false.
     isSet_maxfkfunevals =.false.
     isSet_maxniter     =.false. 
@@ -101,16 +112,22 @@ subroutine read_inputfile(info)
     isSet_KionK        =.false.
     isSet_KionNa       =.false. 
     isSet_use_optimized =.false. 
+    isSet_padding       =.false.
+    isSet_nsegsource    =.false.
+    isSet_s_begin       =.false.
+    isSet_s_end         =.false.
 
-    write_mc_chains    =.false.
-    write_struct       =.false.
-    write_rotations    =.false.
-    write_localcharge  =.false.
-    write_iondensities =.false.
-    write_frac         =.false.
-    write_sys_only     =.false.
-    write_oxygen       =.false.
-
+    isSet_write_oxygen       =.false.
+    isSet_write_lammpstraj   =.false.
+    isSet_write_surf         =.false.
+    isSet_write_mc_chains    =.false.
+    isSet_write_struct       =.false.
+    isSet_write_rotations    =.false.
+    isSet_write_localcharge  =.false.
+    isSet_write_iondensities =.false.
+    isSet_write_frac         =.false.
+    isSet_write_sys_only     =.false.
+   
     ! default concentrations
     cKCl=0.0_dp
     cCaCl2=0.0_dp
@@ -237,10 +254,13 @@ subroutine read_inputfile(info)
                 read(buffer,*,iostat=ios) nsegtypesAA  
             case('nsegsource')
                 read(buffer,*,iostat=ios) nsegsource
+                isSet_nsegsource=.true.
             case('s_begin') 
                 read(buffer,*,iostat=ios) s_begin
+                isSet_s_begin=.true.
             case('s_end')  
-                read(buffer,*,iostat=ios) s_end  
+                read(buffer,*,iostat=ios) s_end
+                isSet_s_end=.true.  
             case('set_confor')
                 read(buffer,*,iostat=ios) set_confor
             case ('cuantas')
@@ -281,6 +301,9 @@ subroutine read_inputfile(info)
                 read(buffer,*,iostat=ios) geometry
             case ('sgraft')
                 read(buffer,*,iostat=ios) sgraftpts(1),sgraftpts(2),sgraftpts(3)  
+            case ('padding')
+                read(buffer,*,iostat=ios) padding
+                isSet_padding=.true.               
             case ('gamma')
                 read(buffer,*,iostat=ios) gamma
             case ('precondition')
@@ -317,21 +340,31 @@ subroutine read_inputfile(info)
             
             case ('write_localcharge')
                 read(buffer,*,iostat=ios) write_localcharge
+                isSet_write_localcharge=.true.
             case ('write_iondensities')
                 read(buffer,*,iostat=ios) write_iondensities
+                isSet_write_iondensities=.true.
             case ('write_frac')
                 read(buffer,*,iostat=ios) write_frac
+                isSet_write_frac=.true.
             case ('write_sys_only')
                 read(buffer,*,iostat=ios) write_sys_only
+                isSet_write_sys_only=.true.
             case ('write_mc_chains')
                 read(buffer,*,iostat=ios) write_mc_chains
+                isSet_write_mc_chains=.true.
             case ("write_struct")
                 read(buffer,*,iostat=ios) write_struct
+                isSet_write_struct=.true.
             case ('write_rotations')
                 read(buffer,*,iostat=ios) write_rotations
+                isSet_write_rotations=.true.
             case ('write_oxygen')
                 read(buffer,*,iostat=ios) write_oxygen
                 isSet_write_oxygen=.true.
+            case ('write_lammpstraj')
+                read(buffer,*,iostat=ios) write_lammpstraj
+                isSet_write_lammpstraj=.true.
 
             case ('dielectscale%val')
                 read(buffer,*,iostat=ios) dielectscale%val
@@ -440,17 +473,31 @@ subroutine read_inputfile(info)
     call set_value_logical_var(isEnergyShift,isSet_EnergyShift,.false.)
     call set_value_int_var(maxfkfunevals,isSet_maxfkfunevals,1000)
     call set_value_int8_var(maxniter,isSet_maxniter,int(1000,8))
-    call set_value_logical_var(write_oxygen,isSet_write_oxygen,.false.)
     call set_value_logical_var(pbc_chains, isSet_pbc_chains,.false.)
     call set_value_char_array_var(GBtype,isSet_GBtype,"PerssonLJ")
     call set_value_char_array_var(GBCOMtype, isSet_GBCOMtype,"rotation")
     call set_value_double_var(pO2,isSet_pO2,0.0_dp)
     call set_value_logical_var(isAIGC,isSet_isAIGC,.false.) 
-    call set_value_logical_var(isAIGCPlus,isSet_isAIGCPlus,.false.) 
+    call set_value_logical_var(isAIGCPlus,isSet_isAIGCPlus,.true.) 
     call set_value_double_var(KionNa,isSet_KionNa, 0.0_dp)
     call set_value_double_var(KionK, isSet_KionK, 0.0_dp)
     call set_value_logical_var(use_optimized,isSet_use_optimized,.true.)
-
+    call set_value_int_var(padding,isSet_padding,5)
+    call set_value_int_var(nsegsource,isSet_nsegsource,nseg)
+    call set_value_int_var(s_begin,isSet_s_begin,1)
+    call set_value_int_var(s_end,isSet_s_end,nseg)
+    
+    call set_value_logical_var(write_lammpstraj,  isSet_write_lammpstraj,.false.)
+    call set_value_logical_var(write_oxygen,      isSet_write_oxygen,.false.)
+    call set_value_logical_var(write_surf,        isSet_write_surf,.false.)
+    call set_value_logical_var(write_mc_chains,   isSet_write_mc_chains,.false.)
+    call set_value_logical_var(write_struct,      isSet_write_struct,.false.)
+    call set_value_logical_var(write_rotations,   isSet_write_rotations,.false.)
+    call set_value_logical_var(write_localcharge, isSet_write_localcharge,.false.)
+    call set_value_logical_var(write_iondensities,isSet_write_iondensities,.false.)
+    call set_value_logical_var(write_frac,        isSet_write_frac,.false.)
+    call set_value_logical_var(write_sys_only,    isSet_write_sys_only,.false.)
+    
     ! .. check value after set value
 
     call check_value_GBtype(GBtype,info_GB)
@@ -473,7 +520,8 @@ subroutine read_inputfile(info)
 
     ! .. override certain input values
     if(systype=="brushdna".or.systype=="brushborn".or.systype=="brush_mul".or.&
-        systype=="nucl_ionbin".or.systype=="nucl_ionbin_sv".or.systype=="nucl_ionbin_Mg") then
+        systype=="nucl_ionbin".or.systype=="nucl_ionbin_sv".or.systype=="nucl_ionbin_Mg".or.&
+        systype=="nucl_ionbin_MgA".or.systype=="nucl_ionbin_Fe") then
         KionNa   = 0.0_dp
         KionK    = 0.0_dp
     endif
@@ -1426,9 +1474,13 @@ end subroutine set_value_char_array_var
 subroutine output()
 
     use globals, only : systype
-    use myutils, only : lenText
+    use myutils, only : lenText, print_to_log, LogUnit
 
     character(len=lenText) :: text
+
+    text='parse: output'
+    call print_to_log(LogUnit,text)
+    print*,text
 
     select case (systype)
     case ("elect") 
@@ -1571,7 +1623,7 @@ subroutine output_nucl_ionbin_multi
     spacingfilename = 'spacing.'//trim(fnamelabel)
     surffilename   = 'surface.'//trim(fnamelabel)
 
-    !     .. opening files
+    !  .. opening files
 
     if(write_sys_only) then 
         open(unit=newunit(un_sys),file=sysfilename)
@@ -1583,9 +1635,9 @@ subroutine output_nucl_ionbin_multi
         if(nnucl>1) open(unit=newunit(un_dist),file=spacingfilename)
         if(nnucl>2) open(unit=newunit(un_angle),file=anglesfilename)
         
-        open(unit=newunit(un_surf),file=surffilename)
+    end if 
 
-    endif 
+    if(write_surf) open(unit=newunit(un_surf),file=surffilename)
 
     if(write_frac) then 
         open(unit=newunit(un_fdis),file=densfracfilename)
@@ -1637,6 +1689,9 @@ subroutine output_nucl_ionbin_multi
             write(un_xpol,*)xpol(i),(xpol_t(i,t),t=1,nsegtypes)  
         enddo
 
+    end if 
+
+    if(write_surf) then 
         do ix=1,nx
             do iy=1,ny 
                 idxL = coordtoindex(ix,iy,1)
@@ -1644,9 +1699,9 @@ subroutine output_nucl_ionbin_multi
                 idxR2D = idxR - ( nsize - nx * ny)
 
                 write(un_surf,*)psiSurfL(idxL),psi(idxL),sigmaqSurfL(idxL),psiSurfR(idxR2D),psi(idxR),sigmaqSurfR(idxR2D)
-            enddo    
-        enddo    
-    endif     
+            end do    
+        end do   
+    end if     
 
     if(write_frac) then 
         do i=1,nsize
@@ -1940,10 +1995,8 @@ subroutine output_nucl_ionbin_multi
 
         if(nnucl>=3) close(un_angle)
         if(nnucl>=2) close(un_dist)
+    end if 
 
-        close(un_surf)
-    
-    endif    
 
     if(write_frac) then
         close(un_fdis)
@@ -1973,6 +2026,8 @@ subroutine output_nucl_ionbin_multi
     endif
 
     if(write_oxygen) close(un_xO2)
+
+    if(write_surf) close(un_surf)
 
 
 
@@ -3459,7 +3514,9 @@ subroutine make_filename_label(fnamelabel)
     real(dp) :: psiLscaled, psiRscaled
    
     denspol=init_denspol()
-   
+
+    print*,"mesg: make_filename_label: maxconfor:",max_confor
+
     if(max_confor==1) then
         sublabel="" 
     else

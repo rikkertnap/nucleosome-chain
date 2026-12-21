@@ -27,7 +27,7 @@ contains
 
         character(len=lenText) :: text 
 
-        print*,"=> FEconf_entropy:"
+        print*,"parse: FEconf_entropy:"
 
         select case (systype) 
         case ("elect")

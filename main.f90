@@ -10,29 +10,42 @@ program main
 
     !  .. variable and constant declaractions
     
-    use globals, only : neq
-   ! use physconst
-   ! use mathconst
-    use volume, only : make_geometry
-   ! use random
-    use field
-    use parameters
+    use globals, only : neq, cuantas, nnucl, nseg, nsegAA, nsegtypes, nsegtypesAA, &
+        local_conf, systype, runtype, bctype, use_optimized, neqint
+    use volume, only : make_geometry, nx, ny, nz, nsurf, delta, &
+        allocate_index_neighbors_phos, make_table_index_neighbors_phos
+    use field, only : allocate_field, allocate_field_pairs, allocate_field_triplets, init_field, deallocate_field
+    use parameters, only : dp, looplist, allocate_chain_parameters, init_chain_parameters, &
+        init_constants, init_vars_input, init_vnucl_type, make_isrhoselfconsistent, set_size_neq, &
+        avfdisP2Mg, avfdisP2Fe2, avfdisP2Fe3, avfdisPP, avfdisPPP, &
+        cFeCl2, cFeCl3, cKCl, cMgCl2, cNaCl, chainmethod, chainperiod, chaintype, &
+        deltaGd, dielect_env, dielectscale, fnorm, isAIGC, isAIGCPlus, isVdW, iter, &
+        maxnchainsrotations, maxnchainsrotationsxy, pH, pKd, psiS, segcmfname, tol_conv, &
+        VdWscale, vnucl, vpol, vsol, write_struct, write_sys_only, zpol
     use matrices, only : init_matrices
-    use energy
-    use conform_entropy
-    use chains
-    use chaingenerator
-    use VdW
-    use listfcn
-    use fcnpointer
-    use initxvector
-    use surface
-    use myio
+    use energy, only : FEconf, Econf, FEchempair, FEchemtriplet
+    use conform_entropy, only : FEconf_entropy
+    use chains, only : index_phos, inverse_index_phos, len_index_phos, maxneigh, distphoscutoff, &
+        ismonomer_chargeable, elem_charge, type_of_charge, no_overlapchain, mapping_num_to_char, segcm, &
+        allocate_chains
+    use chaingenerator, only : make_charge_table, make_segcom, make_sequence_chain, &
+        make_type_of_charge_table, set_mapping_num_to_char, set_properties_chain, &
+        make_chains, write_chain_struct, find_phosphate_location, maximum_xnucl
+    use VdW, only : make_VdWeps
+    use listfcn, only : set_fcn
+    use fcnpointer, only : fcnptr
+    use initxvector, only : make_guess
+    use surface, only : init_surface, init_surface_constpotential_rangepsi
+    use myio, only : read_inputfile, write_chain_config, set_value_MgCl2, set_value_FeCl2, &
+        set_value_FeCl3, set_value_KCl, set_value_NaCl, set_value_isVdW, &
+        compute_vars_and_output, num_cMgCl2, num_cFeCl2, num_cFeCl3, num_cKCl, num_cNaCl, &
+        cMgCl2_array, cFeCl2_array, cFeCl3_array, cKCl_array, cNaCl_array, maxlist_step
     use myutils, only : open_logfile, close_logfile, logUnit, print_to_log, error_handler, lenText
     use dielectric_const, only : set_dielect_fcn
-    use modfcnMg
-    use modfcnMgexpl
-    use modfcnFeexpl
+    use modfcnMg, only : compute_average_charge_PP, compute_FEchem_react_PP
+    use modfcnMgexpl, only : compute_average_charge_PP_expl, compute_FEchem_react_PP_expl
+    use modfcnFeexpl, only : compute_average_charge_PPP_expl, compute_FEchem_react_PPP_expl, &
+        init_var_compute_fdisPPP
     use modfcnMgexpl_opt, only : xnucl_ref
    
 
@@ -78,6 +91,7 @@ program main
     print*,text
 
     ! .. init
+
     call read_inputfile(info)
     call error_handler(info,"read_inputfile")
     call init_constants()
@@ -96,7 +110,11 @@ program main
     ! .. init distributed volume  
     if(systype=="nucl_ionbin_sv".or.systype=="nucl_neutral_sv".or.systype=="nucl_ionbin_Mg".or. &
         systype=="nucl_ionbin_MgA".or.systype=="nucl_ionbin_Fe") then 
-        print*,"=> main: inside init distributed volume!!"
+   
+        text='parse: main: distributed volume'
+        call print_to_log(LogUnit,text)
+        print*,text
+
         call init_vnucl_type(info) ! ismonomer_chargeable etc needs to be set
         call error_handler(info,"init_vnucl_type")
     endif 
@@ -106,11 +124,11 @@ program main
     ! call set_value_isVdW_on_values(nsegtypes, VdWeps, isVdW) 
     call set_value_isVdW(systype,isVdW)
     write(istr,'(L2)')isVdW
-    text='VdW interaction: isVdW = '//trim(adjustl(istr))
+    text='set: VdW interaction: isVdW = '//trim(adjustl(istr))
     call print_to_log(LogUnit,text) 
     print*,text
-    print*,'isAIGCPlus = ',isAIGCPlus
-    print*,'isAIGC     = ',isAIGC
+    print*,'set: isAIGCPlus = ',isAIGCPlus
+    print*,'set: isAIGC     = ',isAIGC
 
  
     if(isAIGC .or. isAIGCPlus) then 
@@ -119,15 +137,19 @@ program main
         do t=1,nsegtypes
             if(ismonomer_chargeable(t)) elem_charge(t)= 1
         enddo
-        ! .. only backbone      
-        if(.not.isAIGCPlus) vnucl(1,:)=vpol*vsol
          
+        print*,"set: charge map" 
         do t=1,size(elem_charge)
             print*,t,"elem_charge(",mapping_num_to_char(t),")=",elem_charge(t)," type of charge = ", type_of_charge(t)
         enddo
-        do i=t,size(vnucl,2)
-            print*,"vnucl(1,",t,")=",vnucl(1,t)
-        enddo
+        ! .. only backbone      
+        if(.not.isAIGCPlus) then 
+            vnucl(1,:)=vpol*vsol
+            print*,"set: vnucl"
+            do i=1,size(vnucl,2)
+                print*,"vnucl(1,",i,")=",vnucl(1,i)
+            enddo
+        endif    
 
     endif
 
@@ -138,7 +160,7 @@ program main
     if(systype=="nucl_ionbin_Mg") then ! auxiliary array index_phos
         call find_phosphate_location(index_phos,inverse_index_phos,len_index_phos) 
         call allocate_index_neighbors_phos(maxneigh,len_index_phos)
-        print*,"Check meaning of phoscutoff?" 
+        print*,"mesg: warning: check meaning of phoscutoff!" 
         phoscutoff=int(distphoscutoff/delta)+2
         call make_table_index_neighbors_phos(phoscutoff,len_index_phos,index_phos) 
         call allocate_field_pairs(nx,ny,nz,maxneigh,7,len_index_phos) ! internal systype switch !
@@ -244,17 +266,17 @@ program main
 
     ! call error_handler(1,"stop")
 
-    print*,"write_sys_only=", write_sys_only  
+    print*,"set: write_sys_only = ", write_sys_only  
+    print*,"parse: solver starts"
 
     do c=1,cuantas
 
         local_conf=c
-        print*,"local_conf=",local_conf,"no_overlapchain=",no_overlapchain(c)
+        print*,"main: local_conf = ",local_conf,"no_overlapchain = ",no_overlapchain(c)
         
         call maximum_xnucl(local_conf,isVolfracLargerOne)
-        print*,"local_conf=",local_conf,"isVolfracLargerOne=",isVolfracLargerOne
-
-        
+        print*,"main: local_conf = ",local_conf,"isVolfracLargerOne = ",isVolfracLargerOne
+       
         if(no_overlapchain(c)) then 
           
             isfirstguess = .true.

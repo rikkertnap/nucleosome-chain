@@ -408,9 +408,30 @@ contains
         segnumAAstartGBcom = segnumAAstart
         segnumAAendGBcom   = segnumAAend
 
-        print*,"EGB_threshold=",EGB_threshold     
+        print*,"mesg: EGB_threshold=",EGB_threshold     
  
     end subroutine init_GBenergyeffective
+    
+    subroutine init_GBenergy_for_AIGCchains(info)
+        
+        use GB_potential, only : init_GB_const_defaults, init_GB_const
+        
+        integer, intent(inout) :: info
+
+        info = 0
+
+        ! set default for GB potential
+        call init_GB_const_defaults()
+
+        ! overide default 
+        call read_GBinputfile(info)
+
+        ! compute dependent auxilary functions
+        call init_GB_const()
+
+        print*,"mesg: EGB_threshold =",EGB_threshold     
+ 
+    end subroutine init_GBenergy_for_AIGCchains
 
     
     ! pre : chain conformation and segcm and segunitvector
@@ -501,7 +522,7 @@ contains
         real(dp) :: rcom(3,nmer)
         real(dp) :: uvector(3,nmer)
 
-        select case (GBCOMtype)
+        select case (GBCOMtype) ! selects algorithem to use 
         case ("simple") 
 
             call make_com_unit_vector_nucl_simple(chain,nmer,segcm,segunitvector,rcom,uvector)
