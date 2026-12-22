@@ -1957,7 +1957,7 @@ subroutine read_type_of_monomer(type_of_monomer, type_of_monomer_char,filename, 
     enddo
 
     if(s/=nseg.or.ios/=0) then 
-        str="reached end of file before all elements read or ios error"
+        str="read_type_of_monomer: reached end of file before all elements read or ios error"
         print*,str
         str="read file "//trim(adjustl(filename))//" failed"
         print*,str
@@ -3071,7 +3071,7 @@ subroutine make_segcom(segcom,nnucl,filename)
     enddo
 
     if(s/=nnucl.or.ios/=0) then 
-        str="reached end of file before all elements read or ios error"
+        str="make_segcom: reached end of file before all elements read or ios error"
         print*,str
         str="read file "//trim(adjustl(filename))//" failed"
         print*,str
@@ -3646,6 +3646,7 @@ function find_vol_elem(elem_type)result(vol_elem)
     nelem_types=size(vnucl_type)
     IsNotFound=.true.
     j=0
+
     do while (IsNotFound.and.j<=nelem_types)
         j=j+1
         if(vnucl_type_char(j)==elem_type) IsNotFound=.false.
@@ -6200,6 +6201,8 @@ end function compute_cuantas_no_overlap
             info = myio_err_nucl_elem_type  
         end if
        
+    
+
         ! 3. init  vnucl(j,t) and  nucl_elem_type(j,t) and  elem_charge(t)
         !  assign amino acid elements only 
 
@@ -6207,7 +6210,7 @@ end function compute_cuantas_no_overlap
             if(nelemAA_type(t)>1) then ! is Amino acid
                 do j = 1, nelemAA_type(t)
                     elem_type_id = aa_elem_type(j,t)
-                    ! print*,"t=",t,"j=",j,"elem_type=",elem_type_id
+                    !print*,"t=",t,"j=",j,"elem_type=",elem_type_id
                    
                     vnucl(j,t) = find_vol_elem(elem_type_id)
                     nucl_elem_type(j,t) = elem_type_id
@@ -6279,7 +6282,9 @@ end function compute_cuantas_no_overlap
                     print*,"j=",j," t=",t," ",nucl_elem_type(j,t)
                 enddo 
             enddo
-        end if       
+        end if   
+
+        print*,"hello the end of assign_nucl_element!!"    
 
     end subroutine assign_nucl_element
 

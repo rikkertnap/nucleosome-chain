@@ -308,7 +308,7 @@ contains
         aa_elem_type(1:size(TYR_seq),type_map%get("TYR")) = TYR_seq
         aa_elem_type(1:size(SER_seq),type_map%get("SER")) = SER_seq
         aa_elem_type(1:size(VAL_seq),type_map%get("VAL")) = VAL_seq
-    !    aa_elem_type(1:size(ALY_seq),type_map%get("ALY")) = ALY_seq
+        aa_elem_type(1:size(ALY_seq),type_map%get("ALY")) = ALY_seq
 
     end subroutine init_aa_elem_type
 

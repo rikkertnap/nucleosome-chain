@@ -1563,8 +1563,9 @@ contains
 
         ! .. local variables
         integer :: ios, un  ! un = unit number
-        integer :: t 
+        integer :: line, maxline !, info
         character(80) :: istr,str
+    
 
         ! .. reading in of variables from file
         open(unit=newunit(un),file=filename,iostat=ios,status='old')
@@ -1576,13 +1577,34 @@ contains
             stop
         endif
     
-        do t=1,ntypes   
-            read(un,*)vpol(t)
-            vpol(t)=vpol(t)/vsol
-        enddo    
-
+        line=0
+        ios=0
+        maxline=size(vpol) ! nsegtypes 
+        
+        do while (line<maxline.and.ios==0)
+            line=line+1  ! line == t 
+            read(un,*,iostat=ios)vpol(line)
+            vpol(line)=vpol(line)/vsol
+        enddo
+        
         close(un)
-   
+
+        if(line/=maxline.or.ios/=0) then 
+            str="read_volume_pol: reached end of file before all elements read or ios error"
+            print*,str
+            str="read file "//trim(adjustl(filename))//" failed"
+            print*,str
+            !info = myio_err_readfile  
+            !return
+            stop
+        endif
+
+        if(ntypes/=maxline.or.ios/=0) then 
+            str="read_volume_pol: number elements if file not equal to nsegtypes"
+            print*,str
+            stop
+        endif
+        
     end subroutine read_volume_pol
 
     
@@ -1738,7 +1760,7 @@ contains
 
     
         if(line/=maxline.or.ios/=0) then 
-            str="reached end of file before all elements read or ios error"
+            str="read_pKds: reached end of file before all elements read or ios error"
             print*,str
             str="read file "//trim(adjustl(fname))//" failed"
             print*,str
@@ -1820,7 +1842,7 @@ contains
         enddo  
 
         if(line/=maxline.or.ios/=0) then 
-            str="reached end of file before all elements read or ios error"
+            str="read_vnucl_type: reached end of file before all elements read or ios error"
             print*,str
             str="read file "//trim(adjustl(fname))//" failed"
             print*,str
